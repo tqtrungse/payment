@@ -1,0 +1,26 @@
+version: '3'
+
+tasks:
+  plan:
+    desc: Show the schema changes that Atlas will apply
+    dir: '{{.TASKFILE_DIR}}'
+    requires:
+      vars: [name]
+    cmds:
+      - ../scripts/db.sh plan {{.name}}
+
+  apply:
+    desc: Apply the schema, functions, and triggers in one transaction
+    dir: '{{.TASKFILE_DIR}}'
+    requires:
+      vars: [name]
+    cmds:
+      - ../scripts/db.sh apply {{.name}}
+
+  gen:
+    desc: Generate golang SQL code
+    dir: '{{.TASKFILE_DIR}}'
+    requires:
+      vars: [name]
+    cmds:
+      - sqlc generate -f {{.name}}/sqlc.yaml
