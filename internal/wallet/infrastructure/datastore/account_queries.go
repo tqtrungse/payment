@@ -22,6 +22,19 @@ func (p *Endpoint) CreateAccount(ctx context.Context, params *accountusecase.Cre
 	})
 }
 
+func (p *Endpoint) GetAccountBalance(ctx context.Context, id uuid.UUID) (accountusecase.GetAccountBalanceResponse, error) {
+	row, err := p.queriesFor(ctx).GetAccountBalance(ctx, id)
+	if err != nil {
+		return accountusecase.GetAccountBalanceResponse{}, err
+	}
+	return accountusecase.GetAccountBalanceResponse{
+		Id:       row.ID,
+		Name:     row.Name,
+		Currency: row.Currency,
+		Balance:  row.Balance,
+	}, nil
+}
+
 func (p *Endpoint) BatchGetAccounts(ctx context.Context, ids []uuid.UUID) (map[uuid.UUID]account.Info, error) {
 	accounts, err := p.queriesFor(ctx).BatchGetAccounts(ctx, ids)
 	if err != nil {

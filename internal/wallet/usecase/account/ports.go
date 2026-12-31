@@ -23,6 +23,13 @@ type UpdateAccountPreAmountParams struct {
 	UpdatedAt time.Time
 }
 
+type GetAccountBalanceResponse struct {
+	Id       uuid.UUID
+	Name     string
+	Currency string
+	Balance  int64
+}
+
 type AccWriter interface {
 	CreateAccount(ctx context.Context, arg *CreateAccountParams) (uuid.UUID, error)
 }
@@ -30,4 +37,5 @@ type AccWriter interface {
 type AccReader interface {
 	BatchGetAccounts(ctx context.Context, ids []uuid.UUID) (map[uuid.UUID]account.Info, error)
 	ListAccountsByOwner(ctx context.Context, ownerID uuid.UUID) ([]account.Info, error)
+	GetAccountBalance(ctx context.Context, id uuid.UUID) (GetAccountBalanceResponse, error)
 }

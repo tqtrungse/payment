@@ -97,6 +97,21 @@ func (mr *MockAccReaderMockRecorder) BatchGetAccounts(ctx, ids any) *gomock.Call
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "BatchGetAccounts", reflect.TypeOf((*MockAccReader)(nil).BatchGetAccounts), ctx, ids)
 }
 
+// GetAccountBalance mocks base method.
+func (m *MockAccReader) GetAccountBalance(ctx context.Context, id uuid.UUID) (account0.GetAccountBalanceResponse, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetAccountBalance", ctx, id)
+	ret0, _ := ret[0].(account0.GetAccountBalanceResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetAccountBalance indicates an expected call of GetAccountBalance.
+func (mr *MockAccReaderMockRecorder) GetAccountBalance(ctx, id any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetAccountBalance", reflect.TypeOf((*MockAccReader)(nil).GetAccountBalance), ctx, id)
+}
+
 // ListAccountsByOwner mocks base method.
 func (m *MockAccReader) ListAccountsByOwner(ctx context.Context, ownerID uuid.UUID) ([]account.Info, error) {
 	m.ctrl.T.Helper()

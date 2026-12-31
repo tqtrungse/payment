@@ -52,8 +52,7 @@ CREATE OR REPLACE FUNCTION public.transaction_id_created_at(p_id BIGINT)
     STRICT
 AS
 $$
-SELECT TIMESTAMPTZ '2026-01-01 00:00:00+00'
-           + (((p_id >> 14) & ((1::BIGINT << 49) - 1)) * INTERVAL '1 millisecond');
+SELECT TIMESTAMPTZ '2026-01-01 00:00:00+00' + (((p_id >> 14) & ((1::BIGINT << 49) - 1)) * INTERVAL '1 millisecond');
 $$;
 
 -- ==============================================================================

@@ -15,16 +15,19 @@ WHERE owner_id = @owner_id::UUID
 ORDER BY created_at;
 
 -- name: GetAccountBalance :one
+WITH cutoff AS MATERIALIZED (
+    SELECT date_trunc('month', clock_timestamp() AT TIME ZONE 'UTC') + INTERVAL '1 month' AS next_month_start_utc
+)
 SELECT a.id,
        a.name,
        a.currency,
-       (coalesce(b.balance, 0) + coalesce(sum(CASE WHEN e.direction = a.normal_balance THEN e.amount ELSE -e.amount END),0))::BIGINT AS balance,
-       coalesce(b.as_of_month, date_trunc('month', a.created_at)::date) AS as_of_month
+       (coalesce(b.balance, 0) + coalesce(sum(CASE WHEN e.direction = a.normal_balance THEN e.amount ELSE -e.amount END), 0))::BIGINT AS balance
 FROM accounts a
+CROSS JOIN cutoff c
 LEFT JOIN account_month_balances b ON b.account_id = a.id
 LEFT JOIN entries e
-   ON e.account_id = a.id
-       AND e.created_at >= (coalesce(b.as_of_month, date_trunc('month', a.created_at)::date)::timestamp)
-       AND e.created_at < @next_month_start::timestamptz
+    ON e.account_id = a.id
+    AND e.created_at >= (coalesce(b.as_of_month, date_trunc('month', a.created_at AT TIME ZONE 'UTC')::date)::timestamp AT TIME ZONE 'UTC')
+    AND e.created_at < (c.next_month_start_utc AT TIME ZONE 'UTC')
 WHERE a.id = @account_id::UUID
-GROUP BY a.id, b.balance, b.as_of_month;
+GROUP BY a.id, b.balance, b.as_of_month, c.next_month_start_utc;
