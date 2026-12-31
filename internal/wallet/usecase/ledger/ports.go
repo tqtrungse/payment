@@ -11,6 +11,14 @@ import (
 	"github.com/tqtrungse/payment/internal/wallet/domain/transaction"
 )
 
+type CreateTransactionParams struct {
+	Description string
+}
+
+type TransactionWriter interface {
+	CreateTransaction(ctx context.Context, params CreateTransactionParams) (transaction.ID, time.Time, error)
+}
+
 type CreateEntryParams struct {
 	TransactionID transaction.ID
 	AccountID     uuid.UUID
@@ -20,12 +28,8 @@ type CreateEntryParams struct {
 	CreatedAt     time.Time
 }
 
-type TransactionWriter interface {
-	CreateTransaction(ctx context.Context, description string) (transaction.ID, time.Time, error)
-}
-
 type EntryWriter interface {
-	CreateEntry(ctx context.Context, params *CreateEntryParams) (transaction.EntryID, error)
+	CreateEntry(ctx context.Context, params CreateEntryParams) (transaction.EntryID, error)
 }
 
 type AccountReader interface {

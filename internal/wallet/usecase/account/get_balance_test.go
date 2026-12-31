@@ -9,13 +9,14 @@ import (
 	"github.com/google/uuid"
 	"go.uber.org/mock/gomock"
 
+	"github.com/tqtrungse/payment/internal/wallet/domain/account"
 	accountusecase "github.com/tqtrungse/payment/internal/wallet/usecase/account"
 	"github.com/tqtrungse/payment/internal/wallet/usecase/account/mocks"
 )
 
 func TestGetAccountBalanceUsecase_Get(t *testing.T) {
 	id := uuid.MustParse("11111111-1111-1111-1111-111111111111")
-	balanceResponse := accountusecase.GetAccountBalanceResponse{
+	balanceResponse := account.Balance{
 		Id:       id,
 		Name:     "Cash",
 		Currency: "USD",
@@ -26,9 +27,9 @@ func TestGetAccountBalanceUsecase_Get(t *testing.T) {
 
 	testCases := []struct {
 		name       string
-		readerResp accountusecase.GetAccountBalanceResponse
+		readerResp account.Balance
 		readerErr  error
-		wantResp   accountusecase.GetAccountBalanceResponse
+		wantResp   account.Balance
 		wantErr    error
 	}{
 		{

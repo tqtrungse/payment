@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	httpledger "github.com/tqtrungse/payment/internal/wallet/endpoint/http/ledger"
 
 	libsql "github.com/tqtrungse/payment/internal/platform/database/sql"
 	"github.com/tqtrungse/payment/internal/wallet/domain/account"
@@ -36,26 +37,18 @@ func NewCreateTransactionUsecase(
 	}
 }
 
-type CreateTransactionParams struct {
-	SenderAccountID   uuid.UUID
-	ReceiverAccountID uuid.UUID
-	Description       string
-	Amount            int64
-	Currency          string
-}
-
-func (p *CreateTransactionUsecase) Create(ctx context.Context, in CreateTransactionParams) (transaction.ID, error) {
-	tranID, err := p.create(ctx, in)
+func (p *CreateTransactionUsecase) Create(ctx context.Context, in httpledger.CreateTransactionParams) (transaction.ID, error) {
+	tranID, err := p.create(ctx, &in)
 	if err == nil {
 		return tranID, nil
 	}
-	if errors.Is(err, ErrLedgerDuplicatedPrimaryKey) {
-		return p.create(ctx, in)
+	if errors.Is(err, ErrTransactionDuplicatedPrimaryKey) || errors.Is(err, ErrEntryDuplicatedPrimaryKey) {
+		return p.create(ctx, &in)
 	}
 	return 0, err
 }
 
-func (p *CreateTransactionUsecase) create(ctx context.Context, in CreateTransactionParams) (transaction.ID, error) {
+func (p *CreateTransactionUsecase) create(ctx context.Context, in *httpledger.CreateTransactionParams) (transaction.ID, error) {
 	var tranID transaction.ID
 	var createdAt time.Time
 
@@ -75,7 +68,9 @@ func (p *CreateTransactionUsecase) create(ctx context.Context, in CreateTransact
 			return err
 		}
 
-		tranID, createdAt, err = p.tranWriter.CreateTransaction(txCtx, in.Description)
+		tranID, createdAt, err = p.tranWriter.CreateTransaction(txCtx, CreateTransactionParams{
+			Description: in.Description,
+		})
 		if err != nil {
 			return err
 		}
@@ -101,9 +96,9 @@ func (p *CreateTransactionUsecase) create(ctx context.Context, in CreateTransact
 			entry1, entry2 = entry2, entry1
 		}
 
-		_, err = p.entryWriter.CreateEntry(txCtx, &entry1)
+		_, err = p.entryWriter.CreateEntry(txCtx, entry1)
 		if err == nil {
-			_, err = p.entryWriter.CreateEntry(txCtx, &entry2)
+			_, err = p.entryWriter.CreateEntry(txCtx, entry2)
 		}
 		return err
 	})

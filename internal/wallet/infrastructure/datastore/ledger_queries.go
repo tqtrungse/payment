@@ -9,19 +9,19 @@ import (
 	ledgerusecase "github.com/tqtrungse/payment/internal/wallet/usecase/ledger"
 )
 
-func (p *Endpoint) CreateTransaction(ctx context.Context, description string) (transaction.ID, time.Time, error) {
-	row, err := p.queriesFor(ctx).CreateTransaction(ctx, description)
+func (p *Endpoint) CreateTransaction(ctx context.Context, params ledgerusecase.CreateTransactionParams) (transaction.ID, time.Time, error) {
+	row, err := p.queriesFor(ctx).CreateTransaction(ctx, params.Description)
 	if err == nil {
 		return transaction.ID(row.ID), row.CreatedAt, nil
 	}
 
 	if violation, _, ok := sql.ParseViolationError(err); ok && violation == sql.Violations.Unique {
-		err = ledgerusecase.ErrLedgerDuplicatedPrimaryKey
+		err = ledgerusecase.ErrTransactionDuplicatedPrimaryKey
 	}
 	return 0, time.Time{}, err
 }
 
-func (p *Endpoint) CreateEntry(ctx context.Context, params *ledgerusecase.CreateEntryParams) (transaction.EntryID, error) {
+func (p *Endpoint) CreateEntry(ctx context.Context, params ledgerusecase.CreateEntryParams) (transaction.EntryID, error) {
 	direction, err := toEntryDirection(params.Direction)
 	if err != nil {
 		return 0, err
@@ -43,7 +43,7 @@ func (p *Endpoint) CreateEntry(ctx context.Context, params *ledgerusecase.Create
 	}
 
 	if violation, _, ok := sql.ParseViolationError(err); ok && violation == sql.Violations.Unique {
-		err = ledgerusecase.ErrLedgerDuplicatedPrimaryKey
+		err = ledgerusecase.ErrEntryDuplicatedPrimaryKey
 	}
 	return 0, err
 }

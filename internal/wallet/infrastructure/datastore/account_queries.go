@@ -9,7 +9,7 @@ import (
 	accountusecase "github.com/tqtrungse/payment/internal/wallet/usecase/account"
 )
 
-func (p *Endpoint) CreateAccount(ctx context.Context, params *accountusecase.CreateAccountParams) (uuid.UUID, error) {
+func (p *Endpoint) CreateAccount(ctx context.Context, params accountusecase.CreateAccountParams) (uuid.UUID, error) {
 	normalBalance, err := toEntryDirection(params.NormalBalance)
 	if err != nil {
 		return uuid.Nil, err
@@ -22,12 +22,12 @@ func (p *Endpoint) CreateAccount(ctx context.Context, params *accountusecase.Cre
 	})
 }
 
-func (p *Endpoint) GetAccountBalance(ctx context.Context, id uuid.UUID) (accountusecase.GetAccountBalanceResponse, error) {
+func (p *Endpoint) GetAccountBalance(ctx context.Context, id uuid.UUID) (account.Balance, error) {
 	row, err := p.queriesFor(ctx).GetAccountBalance(ctx, id)
 	if err != nil {
-		return accountusecase.GetAccountBalanceResponse{}, err
+		return account.Balance{}, err
 	}
-	return accountusecase.GetAccountBalanceResponse{
+	return account.Balance{
 		Id:       row.ID,
 		Name:     row.Name,
 		Currency: row.Currency,

@@ -6,6 +6,8 @@ import (
 	"errors"
 
 	"github.com/google/uuid"
+
+	"github.com/tqtrungse/payment/internal/wallet/domain/account"
 )
 
 type GetAccountBalanceUsecase struct {
@@ -21,7 +23,7 @@ func NewGetAccountBalanceUsecase(accReader AccReader) *GetAccountBalanceUsecase 
 // Get returns the balance of one account, including every entry created before
 // 00:00 UTC on the first day of the next month.
 // It maps sql.ErrNoRows to ErrAccountNotFound.
-func (p *GetAccountBalanceUsecase) Get(ctx context.Context, id uuid.UUID) (GetAccountBalanceResponse, error) {
+func (p *GetAccountBalanceUsecase) Get(ctx context.Context, id uuid.UUID) (account.Balance, error) {
 	result, err := p.accReader.GetAccountBalance(ctx, id)
 	if err == nil {
 		return result, nil
@@ -29,5 +31,5 @@ func (p *GetAccountBalanceUsecase) Get(ctx context.Context, id uuid.UUID) (GetAc
 	if errors.Is(err, sql.ErrNoRows) {
 		err = ErrAccountNotFound
 	}
-	return GetAccountBalanceResponse{}, err
+	return account.Balance{}, err
 }

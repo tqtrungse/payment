@@ -8,6 +8,7 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/tqtrungse/payment/internal/wallet/domain/direction"
+	httpaccount "github.com/tqtrungse/payment/internal/wallet/endpoint/http/account"
 	accountusecase "github.com/tqtrungse/payment/internal/wallet/usecase/account"
 	"github.com/tqtrungse/payment/internal/wallet/usecase/account/mocks"
 )
@@ -19,7 +20,7 @@ func TestCreateUsecase_Create(t *testing.T) {
 
 	testCases := []struct {
 		name      string
-		params    accountusecase.CreateAccountParams
+		params    httpaccount.CreateAccountParams
 		writerID  uuid.UUID
 		writerErr error
 		wantID    uuid.UUID
@@ -27,7 +28,7 @@ func TestCreateUsecase_Create(t *testing.T) {
 	}{
 		{
 			name: "returns created account ID",
-			params: accountusecase.CreateAccountParams{
+			params: httpaccount.CreateAccountParams{
 				OwnerID:       &ownerID,
 				Name:          "Cash",
 				Currency:      "USD",
@@ -38,7 +39,7 @@ func TestCreateUsecase_Create(t *testing.T) {
 		},
 		{
 			name: "allows nil owner ID",
-			params: accountusecase.CreateAccountParams{
+			params: httpaccount.CreateAccountParams{
 				OwnerID:       nil,
 				Name:          "Cash",
 				Currency:      "USD",
@@ -49,7 +50,7 @@ func TestCreateUsecase_Create(t *testing.T) {
 		},
 		{
 			name: "returns writer error",
-			params: accountusecase.CreateAccountParams{
+			params: httpaccount.CreateAccountParams{
 				OwnerID:       &ownerID,
 				Name:          "Cash",
 				Currency:      "USD",
@@ -70,7 +71,12 @@ func TestCreateUsecase_Create(t *testing.T) {
 			writer := mocks.NewMockAccWriter(controller)
 			writer.
 				EXPECT().
-				CreateAccount(t.Context(), &testCase.params).
+				CreateAccount(t.Context(), accountusecase.CreateAccountParams{
+					OwnerID:       testCase.params.OwnerID,
+					Name:          testCase.params.Name,
+					Currency:      testCase.params.Currency,
+					NormalBalance: testCase.params.NormalBalance,
+				}).
 				Return(testCase.writerID, testCase.writerErr)
 
 			usecase := accountusecase.NewCreateUsecase(writer)

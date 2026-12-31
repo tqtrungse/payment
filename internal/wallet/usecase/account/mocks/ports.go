@@ -44,7 +44,7 @@ func (m *MockAccWriter) EXPECT() *MockAccWriterMockRecorder {
 }
 
 // CreateAccount mocks base method.
-func (m *MockAccWriter) CreateAccount(ctx context.Context, arg *account0.CreateAccountParams) (uuid.UUID, error) {
+func (m *MockAccWriter) CreateAccount(ctx context.Context, arg account0.CreateAccountParams) (uuid.UUID, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "CreateAccount", ctx, arg)
 	ret0, _ := ret[0].(uuid.UUID)
@@ -98,10 +98,10 @@ func (mr *MockAccReaderMockRecorder) BatchGetAccounts(ctx, ids any) *gomock.Call
 }
 
 // GetAccountBalance mocks base method.
-func (m *MockAccReader) GetAccountBalance(ctx context.Context, id uuid.UUID) (account0.GetAccountBalanceResponse, error) {
+func (m *MockAccReader) GetAccountBalance(ctx context.Context, id uuid.UUID) (account.Balance, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "GetAccountBalance", ctx, id)
-	ret0, _ := ret[0].(account0.GetAccountBalanceResponse)
+	ret0, _ := ret[0].(account.Balance)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }

@@ -46,9 +46,9 @@ func (m *MockTransactionWriter) EXPECT() *MockTransactionWriterMockRecorder {
 }
 
 // CreateTransaction mocks base method.
-func (m *MockTransactionWriter) CreateTransaction(ctx context.Context, description string) (transaction.ID, time.Time, error) {
+func (m *MockTransactionWriter) CreateTransaction(ctx context.Context, params ledger.CreateTransactionParams) (transaction.ID, time.Time, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "CreateTransaction", ctx, description)
+	ret := m.ctrl.Call(m, "CreateTransaction", ctx, params)
 	ret0, _ := ret[0].(transaction.ID)
 	ret1, _ := ret[1].(time.Time)
 	ret2, _ := ret[2].(error)
@@ -56,9 +56,9 @@ func (m *MockTransactionWriter) CreateTransaction(ctx context.Context, descripti
 }
 
 // CreateTransaction indicates an expected call of CreateTransaction.
-func (mr *MockTransactionWriterMockRecorder) CreateTransaction(ctx, description any) *gomock.Call {
+func (mr *MockTransactionWriterMockRecorder) CreateTransaction(ctx, params any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CreateTransaction", reflect.TypeOf((*MockTransactionWriter)(nil).CreateTransaction), ctx, description)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CreateTransaction", reflect.TypeOf((*MockTransactionWriter)(nil).CreateTransaction), ctx, params)
 }
 
 // MockEntryWriter is a mock of EntryWriter interface.
@@ -86,7 +86,7 @@ func (m *MockEntryWriter) EXPECT() *MockEntryWriterMockRecorder {
 }
 
 // CreateEntry mocks base method.
-func (m *MockEntryWriter) CreateEntry(ctx context.Context, params *ledger.CreateEntryParams) (transaction.EntryID, error) {
+func (m *MockEntryWriter) CreateEntry(ctx context.Context, params ledger.CreateEntryParams) (transaction.EntryID, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "CreateEntry", ctx, params)
 	ret0, _ := ret[0].(transaction.EntryID)
