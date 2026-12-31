@@ -1,0 +1,19 @@
+version: '3'
+
+includes:
+  db:
+    taskfile: ./db/Taskfile.yaml
+
+  wallet:
+    taskfile: ./internal/wallet/Taskfile.yaml
+
+tasks:
+  infra:up:
+    desc: Start the infrastructure
+    cmds:
+      - bash scripts/infra.sh up --wait
+
+  infra:down:
+    desc: Stop the infrastructure
+    cmds:
+      - bash scripts/infra.sh down

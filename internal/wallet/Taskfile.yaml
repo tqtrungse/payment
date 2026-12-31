@@ -1,0 +1,9 @@
+version: '3'
+
+tasks:
+  mock:
+    desc: Generate Go mocks
+    dir: '{{.TASKFILE_DIR}}'
+    cmds:
+      - mockgen -source=./usecase/account/ports.go -destination=./usecase/account/mocks/ports.go -package=mocks
+      - mockgen -source=./usecase/ledger/ports.go -destination=./usecase/ledger/mocks/ports.go -package=mocks

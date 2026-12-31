@@ -1,0 +1,63 @@
+name: payment
+
+services:
+  dbmigrator:
+    image: arigaio/atlas
+    profiles: ['dbmigrate']
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ./db:/db:ro
+
+  postgres:
+    build:
+      context: .
+      dockerfile: deploy/postgres/Dockerfile
+    container_name: postgres
+    # Overrides default command of container when starting.
+    command:
+      - postgres
+      - -c
+      - shared_preload_libraries=pg_cron
+      - -c
+      - cron.database_name=postgres
+      - -c
+      - cron.timezone=UTC
+    environment:
+      POSTGRES_DB: ${POSTGRES_DATABASE:?Set POSTGRES_DATABASE}
+      POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+      WALLET_DEPLOY_PASSWORD: ${WALLET_DEPLOY_PASSWORD:?Set WALLET_DEPLOY_PASSWORD}
+      WALLET_APP_PASSWORD: ${WALLET_APP_PASSWORD:?Set WALLET_APP_PASSWORD}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql
+      - ./deploy/postgres:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      # pg_isready with no host checks the Unix socket. During first-time PostgreSQL initialization,
+      # the official Docker entrypoint starts a temporary server that listens only on the Unix socket
+      # while init scripts run. So the healthcheck can report healthy too early, and dbmigrator may start
+      # before initialization finishes.
+      test: [CMD-SHELL, "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB -h 127.0.0.1 -p 5432"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:8.10-alpine
+    container_name: redisx
+    ports:
+      - "6379:6379"
+
+  nats:
+    image: nats:2.15.3-alpine3.22
+    container_name: nats
+    command: ["-js", "-m", "8222"]
+    ports:
+      - "4222:4222"
+      - "8222:8222"
+
+volumes:
+  pgdata:
