@@ -5,11 +5,12 @@ import (
 	"database/sql"
 
 	"github.com/tqtrungse/payment/internal/wallet/domain/transaction"
+	"github.com/tqtrungse/payment/internal/wallet/infrastructure/datastore/sqlgen"
 	usecaseledger "github.com/tqtrungse/payment/internal/wallet/usecase/ledger"
 )
 
-func (p *Endpoint) CreateIdempotencyRecord(ctx context.Context, arg usecaseledger.CreateIdempotencyRecordParams) (bool, error) {
-	rowsAffected, err := p.queriesFor(ctx).CreateIdempotencyRecord(ctx, CreateIdempotencyRecordParams{
+func (p *Querier) CreateIdempotencyRecord(ctx context.Context, arg usecaseledger.CreateIdempotencyRecordParams) (bool, error) {
+	rowsAffected, err := p.queriesFor(ctx).CreateIdempotencyRecord(ctx, sqlgen.CreateIdempotencyRecordParams{
 		SenderAccountID: arg.SenderAccountID,
 		IdempotencyKey:  arg.IdempotencyKey,
 		Fingerprint:     arg.Fingerprint,
@@ -17,8 +18,8 @@ func (p *Endpoint) CreateIdempotencyRecord(ctx context.Context, arg usecaseledge
 	return rowsAffected == 1, err
 }
 
-func (p *Endpoint) CompleteIdempotencyRecord(ctx context.Context, arg usecaseledger.CompleteIdempotencyRecordParams) error {
-	return p.queriesFor(ctx).CompleteIdempotencyRecord(ctx, CompleteIdempotencyRecordParams{
+func (p *Querier) CompleteIdempotencyRecord(ctx context.Context, arg usecaseledger.CompleteIdempotencyRecordParams) error {
+	return p.queriesFor(ctx).CompleteIdempotencyRecord(ctx, sqlgen.CompleteIdempotencyRecordParams{
 		SenderAccountID: arg.SenderAccountID,
 		IdempotencyKey:  arg.IdempotencyKey,
 		TransactionID: sql.NullInt64{
@@ -28,8 +29,8 @@ func (p *Endpoint) CompleteIdempotencyRecord(ctx context.Context, arg usecaseled
 	})
 }
 
-func (p *Endpoint) GetIdempotencyRecord(ctx context.Context, arg usecaseledger.GetIdempotencyRecordParams) (usecaseledger.GetIdempotencyRecord, error) {
-	resp, err := p.queriesFor(ctx).GetIdempotencyRecord(ctx, GetIdempotencyRecordParams{
+func (p *Querier) GetIdempotencyRecord(ctx context.Context, arg usecaseledger.GetIdempotencyRecordParams) (usecaseledger.GetIdempotencyRecord, error) {
+	resp, err := p.queriesFor(ctx).GetIdempotencyRecord(ctx, sqlgen.GetIdempotencyRecordParams{
 		SenderAccountID: arg.SenderAccountID,
 		IdempotencyKey:  arg.IdempotencyKey,
 	})

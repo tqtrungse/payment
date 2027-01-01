@@ -2,7 +2,7 @@
 // versions:
 //   sqlc v1.32.0
 
-package datastore
+package sqlgen
 
 import (
 	"database/sql"

@@ -3,7 +3,7 @@
 //   sqlc v1.32.0
 // source: ledger.sql
 
-package datastore
+package sqlgen
 
 import (
 	"context"

@@ -6,15 +6,16 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/tqtrungse/payment/internal/wallet/domain/account"
+	"github.com/tqtrungse/payment/internal/wallet/infrastructure/datastore/sqlgen"
 	usecaseaccount "github.com/tqtrungse/payment/internal/wallet/usecase/account"
 )
 
-func (p *Endpoint) CreateAccount(ctx context.Context, arg usecaseaccount.CreateAccountParams) (uuid.UUID, error) {
+func (p *Querier) CreateAccount(ctx context.Context, arg usecaseaccount.CreateAccountParams) (uuid.UUID, error) {
 	normalBalance, err := toEntryDirection(arg.NormalBalance)
 	if err != nil {
 		return uuid.Nil, err
 	}
-	return p.queriesFor(ctx).CreateAccount(ctx, CreateAccountParams{
+	return p.queriesFor(ctx).CreateAccount(ctx, sqlgen.CreateAccountParams{
 		OwnerID:       arg.OwnerID,
 		Name:          arg.Name,
 		Currency:      arg.Currency,
@@ -22,7 +23,7 @@ func (p *Endpoint) CreateAccount(ctx context.Context, arg usecaseaccount.CreateA
 	})
 }
 
-func (p *Endpoint) GetAccountBalance(ctx context.Context, id uuid.UUID) (account.Balance, error) {
+func (p *Querier) GetAccountBalance(ctx context.Context, id uuid.UUID) (account.Balance, error) {
 	row, err := p.queriesFor(ctx).GetAccountBalance(ctx, id)
 	if err != nil {
 		return account.Balance{}, err
@@ -35,7 +36,7 @@ func (p *Endpoint) GetAccountBalance(ctx context.Context, id uuid.UUID) (account
 	}, nil
 }
 
-func (p *Endpoint) BatchGetAccounts(ctx context.Context, ids []uuid.UUID) (map[uuid.UUID]account.Info, error) {
+func (p *Querier) BatchGetAccounts(ctx context.Context, ids []uuid.UUID) (map[uuid.UUID]account.Info, error) {
 	accounts, err := p.queriesFor(ctx).BatchGetAccounts(ctx, ids)
 	if err != nil {
 		return nil, err
@@ -55,7 +56,7 @@ func (p *Endpoint) BatchGetAccounts(ctx context.Context, ids []uuid.UUID) (map[u
 	return result, nil
 }
 
-func (p *Endpoint) ListAccountsByOwner(ctx context.Context, ownerID uuid.UUID) ([]account.Info, error) {
+func (p *Querier) ListAccountsByOwner(ctx context.Context, ownerID uuid.UUID) ([]account.Info, error) {
 	accounts, err := p.queriesFor(ctx).ListAccountsByOwner(ctx, ownerID)
 	if err != nil {
 		return nil, err

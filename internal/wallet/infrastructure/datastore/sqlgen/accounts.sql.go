@@ -3,7 +3,7 @@
 //   sqlc v1.32.0
 // source: accounts.sql
 
-package datastore
+package sqlgen
 
 import (
 	"context"

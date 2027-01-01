@@ -6,10 +6,11 @@ import (
 
 	"github.com/tqtrungse/payment/internal/platform/database/sql"
 	"github.com/tqtrungse/payment/internal/wallet/domain/transaction"
+	"github.com/tqtrungse/payment/internal/wallet/infrastructure/datastore/sqlgen"
 	usecaseledger "github.com/tqtrungse/payment/internal/wallet/usecase/ledger"
 )
 
-func (p *Endpoint) CreateTransaction(ctx context.Context, arg usecaseledger.CreateTransactionParams) (transaction.ID, time.Time, error) {
+func (p *Querier) CreateTransaction(ctx context.Context, arg usecaseledger.CreateTransactionParams) (transaction.ID, time.Time, error) {
 	row, err := p.queriesFor(ctx).CreateTransaction(ctx, arg.Description)
 	if err == nil {
 		return transaction.ID(row.ID), row.CreatedAt, nil
@@ -21,7 +22,7 @@ func (p *Endpoint) CreateTransaction(ctx context.Context, arg usecaseledger.Crea
 	return 0, time.Time{}, err
 }
 
-func (p *Endpoint) CreateEntry(ctx context.Context, arg usecaseledger.CreateEntryParams) (transaction.EntryID, error) {
+func (p *Querier) CreateEntry(ctx context.Context, arg usecaseledger.CreateEntryParams) (transaction.EntryID, error) {
 	direction, err := toEntryDirection(arg.Direction)
 	if err != nil {
 		return 0, err
@@ -29,7 +30,7 @@ func (p *Endpoint) CreateEntry(ctx context.Context, arg usecaseledger.CreateEntr
 
 	id, err := p.queriesFor(ctx).CreateEntry(
 		ctx,
-		CreateEntryParams{
+		sqlgen.CreateEntryParams{
 			TransactionID: arg.TransactionID.Int64(),
 			AccountID:     arg.AccountID,
 			Direction:     direction,
