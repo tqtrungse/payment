@@ -9,6 +9,7 @@ import (
 	"github.com/google/uuid"
 	"go.uber.org/mock/gomock"
 
+	liberr "github.com/tqtrungse/payment/internal/platform/error"
 	"github.com/tqtrungse/payment/internal/wallet/domain/account"
 	accountusecase "github.com/tqtrungse/payment/internal/wallet/usecase/account"
 	"github.com/tqtrungse/payment/internal/wallet/usecase/account/mocks"
@@ -38,14 +39,14 @@ func TestGetAccountBalanceUsecase_Get(t *testing.T) {
 			wantResp:   balanceResponse,
 		},
 		{
-			name:      "maps sql.ErrNoRows to ErrAccountNotFound",
+			name:      "maps sql.ErrNoRows to ErrNotFound",
 			readerErr: sql.ErrNoRows,
-			wantErr:   accountusecase.ErrAccountNotFound,
+			wantErr:   liberr.ErrNotFound,
 		},
 		{
-			name:      "maps wrapped sql.ErrNoRows to ErrAccountNotFound",
+			name:      "maps wrapped sql.ErrNoRows to ErrNotFound",
 			readerErr: wrappedNoRows,
-			wantErr:   accountusecase.ErrAccountNotFound,
+			wantErr:   liberr.ErrNotFound,
 		},
 		{
 			name:      "returns reader error",

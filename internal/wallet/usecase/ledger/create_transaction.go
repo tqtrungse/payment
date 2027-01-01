@@ -13,6 +13,7 @@ import (
 	"github.com/mailru/easyjson/jwriter"
 
 	libsql "github.com/tqtrungse/payment/internal/platform/database/sql"
+	liberr "github.com/tqtrungse/payment/internal/platform/error"
 	"github.com/tqtrungse/payment/internal/wallet/domain/account"
 	"github.com/tqtrungse/payment/internal/wallet/domain/direction"
 	"github.com/tqtrungse/payment/internal/wallet/domain/transaction"
@@ -56,7 +57,7 @@ func (p *CreateTransactionUsecase) Create(ctx context.Context, arg ledgerhttp.Cr
 	if err == nil {
 		return transactionID, nil
 	}
-	if errors.Is(err, ErrTransactionDuplicatedPrimaryKey) || errors.Is(err, ErrEntryDuplicatedPrimaryKey) {
+	if errors.Is(err, liberr.ErrDuplicateKey) {
 		return p.create(ctx, &arg, fingerprint[:])
 	}
 	return 0, err
@@ -77,7 +78,7 @@ func (p *CreateTransactionUsecase) create(
 			Fingerprint:     fingerprint,
 		})
 		if err != nil {
-			return ErrInternal
+			return err
 		}
 
 		if !created {
@@ -87,15 +88,15 @@ func (p *CreateTransactionUsecase) create(
 			})
 			if getErr != nil {
 				if errors.Is(getErr, sql.ErrNoRows) {
-					return ErrTransactionExpired // cron job deleted expired transactions
+					return liberr.ErrTransactionExpired // cron job deleted expired transactions
 				}
-				return ErrInternal
+				return getErr
 			}
 			if idempotence.TransactionID == nil {
-				return ErrTransactionProcess
+				return liberr.ErrTransactionProcess
 			}
-			if bytes.Compare(idempotence.Fingerprint, fingerprint) != 0 {
-				return ErrIdempotencyKeyReuse
+			if !bytes.Equal(idempotence.Fingerprint, fingerprint) {
+				return liberr.ErrIdempotencyKeyReuse
 			}
 			transactionID = *idempotence.TransactionID
 			return nil
@@ -172,12 +173,12 @@ func (p *CreateTransactionUsecase) getAccounts(txCtx context.Context, senderAcco
 
 	senderAccount, ok := accounts[senderAccountID]
 	if !ok {
-		return account.Info{}, account.Info{}, ErrAccountSenderNotFound
+		return account.Info{}, account.Info{}, fmt.Errorf("%w: get sender account %s", liberr.ErrNotFound, senderAccountID.String())
 	}
 
 	receiverAccount, ok := accounts[receiverAccountID]
 	if !ok {
-		return account.Info{}, account.Info{}, ErrAccountReceiverNotFound
+		return account.Info{}, account.Info{}, fmt.Errorf("%w: get receiver account %s", liberr.ErrNotFound, receiverAccountID.String())
 	}
 	return senderAccount, receiverAccount, nil
 }
@@ -197,7 +198,7 @@ func postingDirection(normal direction.Type, increase bool) (direction.Type, err
 		return direction.Types.Debit, nil
 
 	default:
-		return direction.Types.Unspecified, ErrNormalBalanceInvalid
+		return direction.Types.Unspecified, liberr.ErrNormalBalanceInvalid
 	}
 }
 
@@ -209,12 +210,12 @@ func getFingerprint(arg *ledgerhttp.CreateTransactionParams) ([sha256.Size]byte,
 
 	arg.MarshalEasyJSON(&w)
 	if w.Error != nil {
-		return sum, fmt.Errorf("%w: marshal fingerprint: %w", ErrInternal, w.Error)
+		return sum, fmt.Errorf("%w: marshal fingerprint: %w", liberr.ErrInternal, w.Error)
 	}
 
 	h := sha256.New()
 	if _, err := w.DumpTo(h); err != nil {
-		return sum, fmt.Errorf("%w: write fingerprint: %w", ErrInternal, err)
+		return sum, fmt.Errorf("%w: write fingerprint: %w", liberr.ErrInternal, err)
 	}
 
 	h.Sum(sum[:0])

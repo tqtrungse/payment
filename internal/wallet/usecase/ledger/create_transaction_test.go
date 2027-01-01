@@ -10,6 +10,7 @@ import (
 
 	"github.com/google/uuid"
 
+	liberr "github.com/tqtrungse/payment/internal/platform/error"
 	"github.com/tqtrungse/payment/internal/wallet/domain/direction"
 	ledgerhttp "github.com/tqtrungse/payment/internal/wallet/endpoint/http/ledger"
 )
@@ -51,7 +52,7 @@ func TestPostingDirection(t *testing.T) {
 			normal:   direction.Types.Unspecified,
 			increase: true,
 			want:     direction.Types.Unspecified,
-			wantErr:  ErrNormalBalanceInvalid,
+			wantErr:  liberr.ErrNormalBalanceInvalid,
 		},
 	}
 

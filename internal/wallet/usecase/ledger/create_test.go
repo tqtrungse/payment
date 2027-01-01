@@ -17,6 +17,7 @@ import (
 
 	libsql "github.com/tqtrungse/payment/internal/platform/database/sql"
 	libsqlmocks "github.com/tqtrungse/payment/internal/platform/database/sql/mocks"
+	liberr "github.com/tqtrungse/payment/internal/platform/error"
 	"github.com/tqtrungse/payment/internal/wallet/domain/account"
 	"github.com/tqtrungse/payment/internal/wallet/domain/direction"
 	"github.com/tqtrungse/payment/internal/wallet/domain/transaction"
@@ -339,7 +340,7 @@ func TestCreateTransactionUsecase_Create_IdempotencyErrors(t *testing.T) {
 		{
 			name:      "reserves key fails",
 			createErr: errUnexpected,
-			wantErr:   ledgerusecase.ErrInternal,
+			wantErr:   errUnexpected,
 		},
 		{
 			name:    "rejects reused key with different fingerprint",
@@ -349,7 +350,7 @@ func TestCreateTransactionUsecase_Create_IdempotencyErrors(t *testing.T) {
 				TransactionID: &storedID,
 			},
 			expectGet: true,
-			wantErr:   ledgerusecase.ErrIdempotencyKeyReuse,
+			wantErr:   liberr.ErrIdempotencyKeyReuse,
 		},
 		{
 			name:    "rejects record whose transaction is not completed",
@@ -359,28 +360,28 @@ func TestCreateTransactionUsecase_Create_IdempotencyErrors(t *testing.T) {
 				TransactionID: nil,
 			},
 			expectGet: true,
-			wantErr:   ledgerusecase.ErrTransactionProcess,
+			wantErr:   liberr.ErrTransactionProcess,
 		},
 		{
 			name:      "maps sql.ErrNoRows to expired transaction",
 			created:   false,
 			getErr:    sql.ErrNoRows,
 			expectGet: true,
-			wantErr:   ledgerusecase.ErrTransactionExpired,
+			wantErr:   liberr.ErrTransactionExpired,
 		},
 		{
 			name:      "maps wrapped sql.ErrNoRows to expired transaction",
 			created:   false,
 			getErr:    fmt.Errorf("get idempotency record: %w", sql.ErrNoRows),
 			expectGet: true,
-			wantErr:   ledgerusecase.ErrTransactionExpired,
+			wantErr:   liberr.ErrTransactionExpired,
 		},
 		{
-			name:      "maps get record error to internal error",
+			name:      "returns get record error",
 			created:   false,
 			getErr:    errUnexpected,
 			expectGet: true,
-			wantErr:   ledgerusecase.ErrInternal,
+			wantErr:   errUnexpected,
 		},
 	}
 
@@ -419,14 +420,14 @@ func TestCreateTransactionUsecase_Create_AccountErrors(t *testing.T) {
 			accounts: func(fx fixture) map[uuid.UUID]account.Info {
 				return map[uuid.UUID]account.Info{fx.receiver.ID: fx.receiver}
 			},
-			wantErr: ledgerusecase.ErrAccountSenderNotFound,
+			wantErr: liberr.ErrNotFound,
 		},
 		{
 			name: "receiver account not found",
 			accounts: func(fx fixture) map[uuid.UUID]account.Info {
 				return map[uuid.UUID]account.Info{fx.sender.ID: fx.sender}
 			},
-			wantErr: ledgerusecase.ErrAccountReceiverNotFound,
+			wantErr: liberr.ErrNotFound,
 		},
 		{
 			name:     "returns reader error",
@@ -561,7 +562,7 @@ func TestCreateTransactionUsecase_Create_RetriesOnDuplicatedPrimaryKey(t *testin
 		expectCreateIdempotencyRecord(t, m, fx, true, nil)
 		expectBatchGetAccounts(t, m, fx, fx.accounts, nil)
 		expectBatchGetAccounts(t, m, fx, fx.accounts, nil)
-		expectCreateTransaction(t, m, fx, 0, time.Time{}, ledgerusecase.ErrTransactionDuplicatedPrimaryKey)
+		expectCreateTransaction(t, m, fx, 0, time.Time{}, liberr.ErrDuplicateKey)
 		expectCreateTransaction(t, m, fx, fx.tranID, fx.createdAt, nil)
 		expectCreateEntries(t, m, fx)
 		expectCompleteIdempotencyRecord(t, m, fx, nil)
@@ -604,7 +605,7 @@ func TestCreateTransactionUsecase_Create_RetriesOnDuplicatedPrimaryKey(t *testin
 				Currency:      fx.arg.Currency,
 				CreatedAt:     fx.createdAt,
 			}).
-			Return(transaction.EntryID(0), ledgerusecase.ErrEntryDuplicatedPrimaryKey)
+			Return(transaction.EntryID(0), liberr.ErrDuplicateKey)
 		// Second attempt succeeds end to end.
 		expectCreateTransaction(t, m, fx, fx.tranID, fx.createdAt, nil)
 		expectCreateEntries(t, m, fx)

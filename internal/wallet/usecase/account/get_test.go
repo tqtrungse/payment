@@ -10,6 +10,7 @@ import (
 	"github.com/google/uuid"
 	"go.uber.org/mock/gomock"
 
+	liberr "github.com/tqtrungse/payment/internal/platform/error"
 	"github.com/tqtrungse/payment/internal/wallet/domain/account"
 	"github.com/tqtrungse/payment/internal/wallet/domain/direction"
 	accountusecase "github.com/tqtrungse/payment/internal/wallet/usecase/account"
@@ -47,22 +48,22 @@ func TestGetUsecase_Get(t *testing.T) {
 		{
 			name:           "returns not found when account is missing from result",
 			readerAccounts: map[uuid.UUID]account.Info{otherID: accountInfo},
-			wantErr:        accountusecase.ErrAccountNotFound,
+			wantErr:        liberr.ErrNotFound,
 		},
 		{
 			name:      "returns not found for empty result",
 			readerErr: nil,
-			wantErr:   accountusecase.ErrAccountNotFound,
+			wantErr:   liberr.ErrNotFound,
 		},
 		{
-			name:      "maps sql.ErrNoRows to ErrAccountNotFound",
+			name:      "maps sql.ErrNoRows to ErrNotFound",
 			readerErr: sql.ErrNoRows,
-			wantErr:   accountusecase.ErrAccountNotFound,
+			wantErr:   liberr.ErrNotFound,
 		},
 		{
-			name:      "maps wrapped sql.ErrNoRows to ErrAccountNotFound",
+			name:      "maps wrapped sql.ErrNoRows to ErrNotFound",
 			readerErr: wrappedNoRows,
-			wantErr:   accountusecase.ErrAccountNotFound,
+			wantErr:   liberr.ErrNotFound,
 		},
 		{
 			name:      "returns reader error",

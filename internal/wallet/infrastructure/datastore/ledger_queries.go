@@ -4,7 +4,8 @@ import (
 	"context"
 	"time"
 
-	"github.com/tqtrungse/payment/internal/platform/database/sql"
+	libsql "github.com/tqtrungse/payment/internal/platform/database/sql"
+	liberr "github.com/tqtrungse/payment/internal/platform/error"
 	"github.com/tqtrungse/payment/internal/wallet/domain/transaction"
 	"github.com/tqtrungse/payment/internal/wallet/infrastructure/datastore/sqlgen"
 	usecaseledger "github.com/tqtrungse/payment/internal/wallet/usecase/ledger"
@@ -15,9 +16,8 @@ func (p *Querier) CreateTransaction(ctx context.Context, arg usecaseledger.Creat
 	if err == nil {
 		return transaction.ID(row.ID), row.CreatedAt, nil
 	}
-
-	if violation, _, ok := sql.ParseViolationError(err); ok && violation == sql.Violations.Unique {
-		err = usecaseledger.ErrTransactionDuplicatedPrimaryKey
+	if violation, _, ok := libsql.ParseViolationError(err); ok && violation == libsql.Violations.Unique {
+		err = liberr.ErrDuplicateKey
 	}
 	return 0, time.Time{}, err
 }
@@ -42,9 +42,8 @@ func (p *Querier) CreateEntry(ctx context.Context, arg usecaseledger.CreateEntry
 	if err == nil {
 		return transaction.EntryID(id), nil
 	}
-
-	if violation, _, ok := sql.ParseViolationError(err); ok && violation == sql.Violations.Unique {
-		err = usecaseledger.ErrEntryDuplicatedPrimaryKey
+	if violation, _, ok := libsql.ParseViolationError(err); ok && violation == libsql.Violations.Unique {
+		err = liberr.ErrDuplicateKey
 	}
 	return 0, err
 }

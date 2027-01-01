@@ -7,6 +7,7 @@ import (
 
 	"github.com/google/uuid"
 
+	liberror "github.com/tqtrungse/payment/internal/platform/error"
 	"github.com/tqtrungse/payment/internal/wallet/domain/account"
 )
 
@@ -26,10 +27,10 @@ func (p *GetUsecase) Get(ctx context.Context, id uuid.UUID) (account.Info, error
 		if acc, ok := accounts[id]; ok {
 			return acc, nil
 		}
-		return account.Info{}, ErrAccountNotFound
+		return account.Info{}, liberror.ErrNotFound
 	}
 	if errors.Is(err, sql.ErrNoRows) {
-		err = ErrAccountNotFound
+		err = liberror.ErrNotFound
 	}
 	return account.Info{}, err
 }
