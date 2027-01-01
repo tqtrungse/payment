@@ -21,14 +21,14 @@ import (
 	"github.com/tqtrungse/payment/internal/wallet/domain/account"
 	"github.com/tqtrungse/payment/internal/wallet/domain/direction"
 	"github.com/tqtrungse/payment/internal/wallet/domain/transaction"
-	ledgerhttp "github.com/tqtrungse/payment/internal/wallet/endpoint/http/ledger"
-	ledgerusecase "github.com/tqtrungse/payment/internal/wallet/usecase/ledger"
+	grpcv1 "github.com/tqtrungse/payment/internal/wallet/endpoint/grpc/v1"
+	"github.com/tqtrungse/payment/internal/wallet/usecase/ledger"
 	"github.com/tqtrungse/payment/internal/wallet/usecase/ledger/mocks"
 )
 
 type fixture struct {
 	db        *sql.DB
-	arg       ledgerhttp.CreateTransactionParams
+	arg       grpcv1.CreateTransactionParams
 	sender    account.Info
 	receiver  account.Info
 	accounts  map[uuid.UUID]account.Info
@@ -47,7 +47,7 @@ func newFixture(t *testing.T) fixture {
 	receiverID := uuid.MustParse("22222222-2222-2222-2222-222222222222")
 	idempotenceKey := uuid.MustParse("33333333-3333-3333-3333-333333333333")
 
-	arg := ledgerhttp.CreateTransactionParams{
+	arg := grpcv1.CreateTransactionParams{
 		IdempotenceKey:    idempotenceKey,
 		SenderAccountID:   senderID,
 		ReceiverAccountID: receiverID,
@@ -83,7 +83,7 @@ func newFixture(t *testing.T) fixture {
 
 // expectedFingerprint computes the fingerprint independently of getFingerprint
 // using the generated MarshalJSON, which shares the encoder with MarshalEasyJSON.
-func expectedFingerprint(t *testing.T, arg ledgerhttp.CreateTransactionParams) []byte {
+func expectedFingerprint(t *testing.T, arg grpcv1.CreateTransactionParams) []byte {
 	t.Helper()
 
 	payload, err := json.Marshal(arg)
@@ -100,7 +100,7 @@ type usecaseMocks struct {
 	accReader   *mocks.MockAccountReader
 	idemWriter  *mocks.MockIdempotencyRecordWriter
 	idemReader  *mocks.MockIdempotencyRecordReader
-	usecase     *ledgerusecase.CreateTransactionUsecase
+	usecase     *ledger.CreateTransactionUsecase
 }
 
 func newUsecaseMocks(t *testing.T, fx fixture) usecaseMocks {
@@ -116,7 +116,7 @@ func newUsecaseMocks(t *testing.T, fx fixture) usecaseMocks {
 		idemWriter:  mocks.NewMockIdempotencyRecordWriter(ctrl),
 		idemReader:  mocks.NewMockIdempotencyRecordReader(ctrl),
 	}
-	m.usecase = ledgerusecase.NewCreateTransactionUsecase(
+	m.usecase = ledger.NewCreateTransactionUsecase(
 		fx.db,
 		m.tranWriter,
 		m.entryWriter,
@@ -136,9 +136,10 @@ func expectCreateIdempotencyRecord(
 ) {
 	t.Helper()
 
-	m.idemWriter.EXPECT().
+	m.idemWriter.
+		EXPECT().
 		CreateIdempotencyRecord(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(ctx context.Context, got ledgerusecase.CreateIdempotencyRecordParams) (bool, error) {
+		DoAndReturn(func(ctx context.Context, got ledger.CreateIdempotencyRecordParams) (bool, error) {
 			if _, ok := libsql.TxFromContext(ctx); !ok {
 				t.Errorf("CreateIdempotencyRecord() called outside a transaction context")
 			}
@@ -159,13 +160,14 @@ func expectGetIdempotencyRecord(
 	t *testing.T,
 	m usecaseMocks,
 	fx fixture,
-	record ledgerusecase.GetIdempotencyRecord,
+	record ledger.GetIdempotencyRecord,
 	err error,
 ) {
 	t.Helper()
 
-	m.idemReader.EXPECT().
-		GetIdempotencyRecord(gomock.Any(), ledgerusecase.GetIdempotencyRecordParams{
+	m.idemReader.
+		EXPECT().
+		GetIdempotencyRecord(gomock.Any(), ledger.GetIdempotencyRecordParams{
 			SenderAccountID: fx.arg.SenderAccountID,
 			IdempotencyKey:  fx.arg.IdempotenceKey,
 		}).
@@ -175,7 +177,8 @@ func expectGetIdempotencyRecord(
 func expectBatchGetAccounts(t *testing.T, m usecaseMocks, fx fixture, accounts map[uuid.UUID]account.Info, err error) {
 	t.Helper()
 
-	m.accReader.EXPECT().
+	m.accReader.
+		EXPECT().
 		BatchGetAccounts(gomock.Any(), []uuid.UUID{fx.arg.SenderAccountID, fx.arg.ReceiverAccountID}).
 		Return(accounts, err)
 }
@@ -183,8 +186,9 @@ func expectBatchGetAccounts(t *testing.T, m usecaseMocks, fx fixture, accounts m
 func expectCreateTransaction(t *testing.T, m usecaseMocks, fx fixture, tranID transaction.ID, createdAt time.Time, err error) {
 	t.Helper()
 
-	m.tranWriter.EXPECT().
-		CreateTransaction(gomock.Any(), ledgerusecase.CreateTransactionParams{
+	m.tranWriter.
+		EXPECT().
+		CreateTransaction(gomock.Any(), ledger.CreateTransactionParams{
 			Description: fx.arg.Description,
 		}).
 		Return(tranID, createdAt, err)
@@ -194,8 +198,9 @@ func expectCreateEntries(t *testing.T, m usecaseMocks, fx fixture) {
 	t.Helper()
 
 	// Debit-normal sender decreases -> Credit.
-	m.entryWriter.EXPECT().
-		CreateEntry(gomock.Any(), ledgerusecase.CreateEntryParams{
+	m.entryWriter.
+		EXPECT().
+		CreateEntry(gomock.Any(), ledger.CreateEntryParams{
 			TransactionID: fx.tranID,
 			AccountID:     fx.sender.ID,
 			Direction:     direction.Types.Credit,
@@ -206,8 +211,9 @@ func expectCreateEntries(t *testing.T, m usecaseMocks, fx fixture) {
 		Return(transaction.EntryID(1), nil)
 
 	// Debit-normal receiver increases -> Debit.
-	m.entryWriter.EXPECT().
-		CreateEntry(gomock.Any(), ledgerusecase.CreateEntryParams{
+	m.entryWriter.
+		EXPECT().
+		CreateEntry(gomock.Any(), ledger.CreateEntryParams{
 			TransactionID: fx.tranID,
 			AccountID:     fx.receiver.ID,
 			Direction:     direction.Types.Debit,
@@ -221,8 +227,9 @@ func expectCreateEntries(t *testing.T, m usecaseMocks, fx fixture) {
 func expectCompleteIdempotencyRecord(t *testing.T, m usecaseMocks, fx fixture, err error) {
 	t.Helper()
 
-	m.idemWriter.EXPECT().
-		CompleteIdempotencyRecord(gomock.Any(), ledgerusecase.CompleteIdempotencyRecordParams{
+	m.idemWriter.
+		EXPECT().
+		CompleteIdempotencyRecord(gomock.Any(), ledger.CompleteIdempotencyRecordParams{
 			SenderAccountID: fx.arg.SenderAccountID,
 			IdempotencyKey:  fx.arg.IdempotenceKey,
 			TransactionID:   fx.tranID,
@@ -256,7 +263,7 @@ func TestCreateTransactionUsecase_Create(t *testing.T) {
 
 		storedID := transaction.ID(99)
 		expectCreateIdempotencyRecord(t, m, fx, false, nil)
-		expectGetIdempotencyRecord(t, m, fx, ledgerusecase.GetIdempotencyRecord{
+		expectGetIdempotencyRecord(t, m, fx, ledger.GetIdempotencyRecord{
 			Fingerprint:   fx.wantFp,
 			TransactionID: &storedID,
 		}, nil)
@@ -285,7 +292,7 @@ func TestCreateTransactionUsecase_Create(t *testing.T) {
 
 		storedID := transaction.ID(99)
 		expectCreateIdempotencyRecord(t, m, replay, false, nil)
-		expectGetIdempotencyRecord(t, m, replay, ledgerusecase.GetIdempotencyRecord{
+		expectGetIdempotencyRecord(t, m, replay, ledger.GetIdempotencyRecord{
 			Fingerprint:   replay.wantFp,
 			TransactionID: &storedID,
 		}, nil)
@@ -332,7 +339,7 @@ func TestCreateTransactionUsecase_Create_IdempotencyErrors(t *testing.T) {
 		name      string
 		created   bool
 		createErr error
-		getRecord ledgerusecase.GetIdempotencyRecord
+		getRecord ledger.GetIdempotencyRecord
 		getErr    error
 		expectGet bool
 		wantErr   error
@@ -345,7 +352,7 @@ func TestCreateTransactionUsecase_Create_IdempotencyErrors(t *testing.T) {
 		{
 			name:    "rejects reused key with different fingerprint",
 			created: false,
-			getRecord: ledgerusecase.GetIdempotencyRecord{
+			getRecord: ledger.GetIdempotencyRecord{
 				Fingerprint:   differentFp,
 				TransactionID: &storedID,
 			},
@@ -355,7 +362,7 @@ func TestCreateTransactionUsecase_Create_IdempotencyErrors(t *testing.T) {
 		{
 			name:    "rejects record whose transaction is not completed",
 			created: false,
-			getRecord: ledgerusecase.GetIdempotencyRecord{
+			getRecord: ledger.GetIdempotencyRecord{
 				Fingerprint:   nil,
 				TransactionID: nil,
 			},
@@ -483,8 +490,9 @@ func TestCreateTransactionUsecase_Create_WriteErrors(t *testing.T) {
 		expectCreateIdempotencyRecord(t, m, fx, true, nil)
 		expectBatchGetAccounts(t, m, fx, fx.accounts, nil)
 		expectCreateTransaction(t, m, fx, fx.tranID, fx.createdAt, nil)
-		m.entryWriter.EXPECT().
-			CreateEntry(gomock.Any(), ledgerusecase.CreateEntryParams{
+		m.entryWriter.
+			EXPECT().
+			CreateEntry(gomock.Any(), ledger.CreateEntryParams{
 				TransactionID: fx.tranID,
 				AccountID:     fx.sender.ID,
 				Direction:     direction.Types.Credit,
@@ -507,8 +515,9 @@ func TestCreateTransactionUsecase_Create_WriteErrors(t *testing.T) {
 		expectCreateIdempotencyRecord(t, m, fx, true, nil)
 		expectBatchGetAccounts(t, m, fx, fx.accounts, nil)
 		expectCreateTransaction(t, m, fx, fx.tranID, fx.createdAt, nil)
-		m.entryWriter.EXPECT().
-			CreateEntry(gomock.Any(), ledgerusecase.CreateEntryParams{
+		m.entryWriter.
+			EXPECT().
+			CreateEntry(gomock.Any(), ledger.CreateEntryParams{
 				TransactionID: fx.tranID,
 				AccountID:     fx.sender.ID,
 				Direction:     direction.Types.Credit,
@@ -517,8 +526,10 @@ func TestCreateTransactionUsecase_Create_WriteErrors(t *testing.T) {
 				CreatedAt:     fx.createdAt,
 			}).
 			Return(transaction.EntryID(1), nil)
-		m.entryWriter.EXPECT().
-			CreateEntry(gomock.Any(), ledgerusecase.CreateEntryParams{
+
+		m.entryWriter.
+			EXPECT().
+			CreateEntry(gomock.Any(), ledger.CreateEntryParams{
 				TransactionID: fx.tranID,
 				AccountID:     fx.receiver.ID,
 				Direction:     direction.Types.Debit,
@@ -586,8 +597,9 @@ func TestCreateTransactionUsecase_Create_RetriesOnDuplicatedPrimaryKey(t *testin
 		expectBatchGetAccounts(t, m, fx, fx.accounts, nil)
 		expectCreateTransaction(t, m, fx, fx.tranID, fx.createdAt, nil)
 		// First attempt: first entry succeeds, second hits a duplicate key.
-		m.entryWriter.EXPECT().
-			CreateEntry(gomock.Any(), ledgerusecase.CreateEntryParams{
+		m.entryWriter.
+			EXPECT().
+			CreateEntry(gomock.Any(), ledger.CreateEntryParams{
 				TransactionID: fx.tranID,
 				AccountID:     fx.sender.ID,
 				Direction:     direction.Types.Credit,
@@ -596,8 +608,10 @@ func TestCreateTransactionUsecase_Create_RetriesOnDuplicatedPrimaryKey(t *testin
 				CreatedAt:     fx.createdAt,
 			}).
 			Return(transaction.EntryID(1), nil)
-		m.entryWriter.EXPECT().
-			CreateEntry(gomock.Any(), ledgerusecase.CreateEntryParams{
+
+		m.entryWriter.
+			EXPECT().
+			CreateEntry(gomock.Any(), ledger.CreateEntryParams{
 				TransactionID: fx.tranID,
 				AccountID:     fx.receiver.ID,
 				Direction:     direction.Types.Debit,
@@ -606,6 +620,7 @@ func TestCreateTransactionUsecase_Create_RetriesOnDuplicatedPrimaryKey(t *testin
 				CreatedAt:     fx.createdAt,
 			}).
 			Return(transaction.EntryID(0), liberr.ErrDuplicateKey)
+
 		// Second attempt succeeds end to end.
 		expectCreateTransaction(t, m, fx, fx.tranID, fx.createdAt, nil)
 		expectCreateEntries(t, m, fx)

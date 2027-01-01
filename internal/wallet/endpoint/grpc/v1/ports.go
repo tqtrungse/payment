@@ -1,12 +1,29 @@
-package ledger
+package v1
 
 import (
 	"context"
 
 	"github.com/google/uuid"
 
+	"github.com/tqtrungse/payment/internal/wallet/domain/account"
+	"github.com/tqtrungse/payment/internal/wallet/domain/direction"
 	"github.com/tqtrungse/payment/internal/wallet/domain/transaction"
 )
+
+type CreateAccountParams struct {
+	OwnerID       *uuid.UUID
+	Name          string
+	Currency      string
+	NormalBalance direction.Type
+}
+
+type AccCreator interface {
+	Create(ctx context.Context, in *CreateAccountParams) (uuid.UUID, error)
+}
+
+type AccBalanceGetter interface {
+	Get(ctx context.Context, id uuid.UUID) (account.Balance, error)
+}
 
 //easyjson:json
 type CreateTransactionParams struct {

@@ -8,8 +8,8 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/tqtrungse/payment/internal/wallet/domain/direction"
-	accounthttp "github.com/tqtrungse/payment/internal/wallet/endpoint/http/account"
-	accountusecase "github.com/tqtrungse/payment/internal/wallet/usecase/account"
+	grpcv1 "github.com/tqtrungse/payment/internal/wallet/endpoint/grpc/v1"
+	"github.com/tqtrungse/payment/internal/wallet/usecase/account"
 	"github.com/tqtrungse/payment/internal/wallet/usecase/account/mocks"
 )
 
@@ -20,7 +20,7 @@ func TestCreateUsecase_Create(t *testing.T) {
 
 	testCases := []struct {
 		name      string
-		arg       accounthttp.CreateAccountParams
+		arg       grpcv1.CreateAccountParams
 		writerID  uuid.UUID
 		writerErr error
 		wantID    uuid.UUID
@@ -28,7 +28,7 @@ func TestCreateUsecase_Create(t *testing.T) {
 	}{
 		{
 			name: "returns created account ID",
-			arg: accounthttp.CreateAccountParams{
+			arg: grpcv1.CreateAccountParams{
 				OwnerID:       &ownerID,
 				Name:          "Cash",
 				Currency:      "USD",
@@ -39,7 +39,7 @@ func TestCreateUsecase_Create(t *testing.T) {
 		},
 		{
 			name: "allows nil owner ID",
-			arg: accounthttp.CreateAccountParams{
+			arg: grpcv1.CreateAccountParams{
 				OwnerID:       nil,
 				Name:          "Cash",
 				Currency:      "USD",
@@ -50,7 +50,7 @@ func TestCreateUsecase_Create(t *testing.T) {
 		},
 		{
 			name: "returns writer error",
-			arg: accounthttp.CreateAccountParams{
+			arg: grpcv1.CreateAccountParams{
 				OwnerID:       &ownerID,
 				Name:          "Cash",
 				Currency:      "USD",
@@ -71,7 +71,7 @@ func TestCreateUsecase_Create(t *testing.T) {
 			writer := mocks.NewMockAccWriter(controller)
 			writer.
 				EXPECT().
-				CreateAccount(t.Context(), accountusecase.CreateAccountParams{
+				CreateAccount(t.Context(), account.CreateAccountParams{
 					OwnerID:       testCase.arg.OwnerID,
 					Name:          testCase.arg.Name,
 					Currency:      testCase.arg.Currency,
@@ -79,7 +79,7 @@ func TestCreateUsecase_Create(t *testing.T) {
 				}).
 				Return(testCase.writerID, testCase.writerErr)
 
-			usecase := accountusecase.NewCreateUsecase(writer)
+			usecase := account.NewCreateUsecase(writer)
 			gotID, err := usecase.Create(t.Context(), testCase.arg)
 			if !errors.Is(err, testCase.wantErr) {
 				t.Fatalf("Create() error = %v, want %v", err, testCase.wantErr)

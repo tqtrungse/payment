@@ -17,7 +17,7 @@ import (
 	"github.com/tqtrungse/payment/internal/wallet/domain/account"
 	"github.com/tqtrungse/payment/internal/wallet/domain/direction"
 	"github.com/tqtrungse/payment/internal/wallet/domain/transaction"
-	ledgerhttp "github.com/tqtrungse/payment/internal/wallet/endpoint/http/ledger"
+	grpcv1 "github.com/tqtrungse/payment/internal/wallet/endpoint/grpc/v1"
 )
 
 type CreateTransactionUsecase struct {
@@ -47,7 +47,7 @@ func NewCreateTransactionUsecase(
 	}
 }
 
-func (p *CreateTransactionUsecase) Create(ctx context.Context, arg ledgerhttp.CreateTransactionParams) (transaction.ID, error) {
+func (p *CreateTransactionUsecase) Create(ctx context.Context, arg grpcv1.CreateTransactionParams) (transaction.ID, error) {
 	fingerprint, err := getFingerprint(&arg)
 	if err != nil {
 		return 0, err
@@ -65,7 +65,7 @@ func (p *CreateTransactionUsecase) Create(ctx context.Context, arg ledgerhttp.Cr
 
 func (p *CreateTransactionUsecase) create(
 	ctx context.Context,
-	arg *ledgerhttp.CreateTransactionParams,
+	arg *grpcv1.CreateTransactionParams,
 	fingerprint []byte,
 ) (transaction.ID, error) {
 	var transactionID transaction.ID
@@ -202,7 +202,7 @@ func postingDirection(normal direction.Type, increase bool) (direction.Type, err
 	}
 }
 
-func getFingerprint(arg *ledgerhttp.CreateTransactionParams) ([sha256.Size]byte, error) {
+func getFingerprint(arg *grpcv1.CreateTransactionParams) ([sha256.Size]byte, error) {
 	var (
 		sum [sha256.Size]byte
 		w   jwriter.Writer

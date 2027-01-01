@@ -17,4 +17,4 @@ tasks:
     desc: Generate JSON marshalers
     dir: '{{.TASKFILE_DIR}}'
     cmds:
-      - easyjson -all ./endpoint/http/ledger/ports.go
+      - easyjson -all ./endpoint/grpc/v1/ports.go

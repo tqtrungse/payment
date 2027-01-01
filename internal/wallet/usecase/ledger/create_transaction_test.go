@@ -12,7 +12,7 @@ import (
 
 	liberr "github.com/tqtrungse/payment/internal/platform/error"
 	"github.com/tqtrungse/payment/internal/wallet/domain/direction"
-	ledgerhttp "github.com/tqtrungse/payment/internal/wallet/endpoint/http/ledger"
+	grpcv1 "github.com/tqtrungse/payment/internal/wallet/endpoint/grpc/v1"
 )
 
 func TestPostingDirection(t *testing.T) {
@@ -70,8 +70,8 @@ func TestPostingDirection(t *testing.T) {
 }
 
 func TestGetFingerprint(t *testing.T) {
-	baseArg := func() ledgerhttp.CreateTransactionParams {
-		return ledgerhttp.CreateTransactionParams{
+	baseArg := func() grpcv1.CreateTransactionParams {
+		return grpcv1.CreateTransactionParams{
 			IdempotenceKey:    uuid.MustParse("11111111-1111-1111-1111-111111111111"),
 			SenderAccountID:   uuid.MustParse("22222222-2222-2222-2222-222222222222"),
 			ReceiverAccountID: uuid.MustParse("33333333-3333-3333-3333-333333333333"),
@@ -81,7 +81,7 @@ func TestGetFingerprint(t *testing.T) {
 		}
 	}
 
-	wantSum := func(t *testing.T, arg ledgerhttp.CreateTransactionParams) [sha256.Size]byte {
+	wantSum := func(t *testing.T, arg grpcv1.CreateTransactionParams) [sha256.Size]byte {
 		t.Helper()
 		payload, err := json.Marshal(arg)
 		if err != nil {
@@ -138,7 +138,7 @@ func TestGetFingerprint(t *testing.T) {
 		const iterations = 50
 
 		want := make([][sha256.Size]byte, workers)
-		arg := make([]ledgerhttp.CreateTransactionParams, workers)
+		arg := make([]grpcv1.CreateTransactionParams, workers)
 		for i := range workers {
 			arg[i] = baseArg()
 			arg[i].Description = strings.Repeat("x", 600) + uuid.NewString()

@@ -4,8 +4,7 @@ import (
 	"context"
 
 	"github.com/google/uuid"
-
-	accounthttp "github.com/tqtrungse/payment/internal/wallet/endpoint/http/account"
+	grpcv1 "github.com/tqtrungse/payment/internal/wallet/endpoint/grpc/v1"
 )
 
 type CreateUsecase struct {
@@ -18,7 +17,7 @@ func NewCreateUsecase(accWriter AccWriter) *CreateUsecase {
 	}
 }
 
-func (p *CreateUsecase) Create(ctx context.Context, arg accounthttp.CreateAccountParams) (uuid.UUID, error) {
+func (p *CreateUsecase) Create(ctx context.Context, arg grpcv1.CreateAccountParams) (uuid.UUID, error) {
 	return p.accWriter.CreateAccount(ctx, CreateAccountParams{
 		OwnerID:       arg.OwnerID,
 		Name:          arg.Name,
