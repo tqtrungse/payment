@@ -1,0 +1,49 @@
+package datastore
+
+import (
+	"context"
+	"database/sql"
+
+	"github.com/tqtrungse/payment/internal/wallet/domain/transaction"
+	usecaseledger "github.com/tqtrungse/payment/internal/wallet/usecase/ledger"
+)
+
+func (p *Endpoint) CreateIdempotencyRecord(ctx context.Context, arg usecaseledger.CreateIdempotencyRecordParams) (bool, error) {
+	rowsAffected, err := p.queriesFor(ctx).CreateIdempotencyRecord(ctx, CreateIdempotencyRecordParams{
+		SenderAccountID: arg.SenderAccountID,
+		IdempotencyKey:  arg.IdempotencyKey,
+		Fingerprint:     arg.Fingerprint,
+	})
+	return rowsAffected == 1, err
+}
+
+func (p *Endpoint) CompleteIdempotencyRecord(ctx context.Context, arg usecaseledger.CompleteIdempotencyRecordParams) error {
+	return p.queriesFor(ctx).CompleteIdempotencyRecord(ctx, CompleteIdempotencyRecordParams{
+		SenderAccountID: arg.SenderAccountID,
+		IdempotencyKey:  arg.IdempotencyKey,
+		TransactionID: sql.NullInt64{
+			Int64: arg.TransactionID.Int64(),
+			Valid: true,
+		},
+	})
+}
+
+func (p *Endpoint) GetIdempotencyRecord(ctx context.Context, arg usecaseledger.GetIdempotencyRecordParams) (usecaseledger.GetIdempotencyRecord, error) {
+	resp, err := p.queriesFor(ctx).GetIdempotencyRecord(ctx, GetIdempotencyRecordParams{
+		SenderAccountID: arg.SenderAccountID,
+		IdempotencyKey:  arg.IdempotencyKey,
+	})
+	if err != nil {
+		return usecaseledger.GetIdempotencyRecord{}, err
+	}
+
+	var tranID *transaction.ID
+	if resp.TransactionID.Valid {
+		tranID = new(transaction.ID)
+		*tranID = transaction.ID(resp.TransactionID.Int64)
+	}
+	return usecaseledger.GetIdempotencyRecord{
+		Fingerprint:   resp.Fingerprint,
+		TransactionID: tranID,
+	}, nil
+}

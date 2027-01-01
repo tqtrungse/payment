@@ -5,6 +5,7 @@
 package datastore
 
 import (
+	"database/sql"
 	"database/sql/driver"
 	"fmt"
 	"time"
@@ -86,6 +87,14 @@ type Entry struct {
 	Amount        int64          `json:"amount"`
 	Currency      string         `json:"currency"`
 	CreatedAt     time.Time      `json:"created_at"`
+}
+
+type IdempotencyRecord struct {
+	SenderAccountID uuid.UUID     `json:"sender_account_id"`
+	IdempotencyKey  uuid.UUID     `json:"idempotency_key"`
+	Fingerprint     []byte        `json:"fingerprint"`
+	TransactionID   sql.NullInt64 `json:"transaction_id"`
+	CreatedAt       time.Time     `json:"created_at"`
 }
 
 type Transaction struct {
