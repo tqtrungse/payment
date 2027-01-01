@@ -11,12 +11,43 @@ import (
 	"github.com/tqtrungse/payment/internal/wallet/domain/transaction"
 )
 
+type CreateIdempotencyRecordParams struct {
+	SenderAccountID uuid.UUID
+	IdempotencyKey  uuid.UUID
+	Fingerprint     []byte
+}
+
+type CompleteIdempotencyRecordParams struct {
+	SenderAccountID uuid.UUID
+	IdempotencyKey  uuid.UUID
+	TransactionID   transaction.ID
+}
+
+type GetIdempotencyRecordParams struct {
+	SenderAccountID uuid.UUID
+	IdempotencyKey  uuid.UUID
+}
+
+type GetIdempotencyRecord struct {
+	Fingerprint   []byte
+	TransactionID *transaction.ID
+}
+
+type IdempotencyRecordWriter interface {
+	CreateIdempotencyRecord(txCtx context.Context, params CreateIdempotencyRecordParams) (bool, error)
+	CompleteIdempotencyRecord(txCtx context.Context, params CompleteIdempotencyRecordParams) error
+}
+
+type IdempotencyRecordReader interface {
+	GetIdempotencyRecord(txCtx context.Context, params GetIdempotencyRecordParams) (GetIdempotencyRecord, error)
+}
+
 type CreateTransactionParams struct {
 	Description string
 }
 
 type TransactionWriter interface {
-	CreateTransaction(ctx context.Context, params CreateTransactionParams) (transaction.ID, time.Time, error)
+	CreateTransaction(txCtx context.Context, params CreateTransactionParams) (transaction.ID, time.Time, error)
 }
 
 type CreateEntryParams struct {
@@ -29,9 +60,9 @@ type CreateEntryParams struct {
 }
 
 type EntryWriter interface {
-	CreateEntry(ctx context.Context, params CreateEntryParams) (transaction.EntryID, error)
+	CreateEntry(txCtx context.Context, params CreateEntryParams) (transaction.EntryID, error)
 }
 
 type AccountReader interface {
-	BatchGetAccounts(ctx context.Context, ids []uuid.UUID) (map[uuid.UUID]account.Info, error)
+	BatchGetAccounts(txCtx context.Context, ids []uuid.UUID) (map[uuid.UUID]account.Info, error)
 }

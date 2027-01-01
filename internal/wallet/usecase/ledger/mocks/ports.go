@@ -21,6 +21,98 @@ import (
 	gomock "go.uber.org/mock/gomock"
 )
 
+// MockIdempotencyRecordWriter is a mock of IdempotencyRecordWriter interface.
+type MockIdempotencyRecordWriter struct {
+	ctrl     *gomock.Controller
+	recorder *MockIdempotencyRecordWriterMockRecorder
+	isgomock struct{}
+}
+
+// MockIdempotencyRecordWriterMockRecorder is the mock recorder for MockIdempotencyRecordWriter.
+type MockIdempotencyRecordWriterMockRecorder struct {
+	mock *MockIdempotencyRecordWriter
+}
+
+// NewMockIdempotencyRecordWriter creates a new mock instance.
+func NewMockIdempotencyRecordWriter(ctrl *gomock.Controller) *MockIdempotencyRecordWriter {
+	mock := &MockIdempotencyRecordWriter{ctrl: ctrl}
+	mock.recorder = &MockIdempotencyRecordWriterMockRecorder{mock}
+	return mock
+}
+
+// EXPECT returns an object that allows the caller to indicate expected use.
+func (m *MockIdempotencyRecordWriter) EXPECT() *MockIdempotencyRecordWriterMockRecorder {
+	return m.recorder
+}
+
+// CompleteIdempotencyRecord mocks base method.
+func (m *MockIdempotencyRecordWriter) CompleteIdempotencyRecord(ctx context.Context, params ledger.CompleteIdempotencyRecordParams) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "CompleteIdempotencyRecord", ctx, params)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// CompleteIdempotencyRecord indicates an expected call of CompleteIdempotencyRecord.
+func (mr *MockIdempotencyRecordWriterMockRecorder) CompleteIdempotencyRecord(ctx, params any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CompleteIdempotencyRecord", reflect.TypeOf((*MockIdempotencyRecordWriter)(nil).CompleteIdempotencyRecord), ctx, params)
+}
+
+// CreateIdempotencyRecord mocks base method.
+func (m *MockIdempotencyRecordWriter) CreateIdempotencyRecord(ctx context.Context, params ledger.CreateIdempotencyRecordParams) (bool, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "CreateIdempotencyRecord", ctx, params)
+	ret0, _ := ret[0].(bool)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// CreateIdempotencyRecord indicates an expected call of CreateIdempotencyRecord.
+func (mr *MockIdempotencyRecordWriterMockRecorder) CreateIdempotencyRecord(ctx, params any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CreateIdempotencyRecord", reflect.TypeOf((*MockIdempotencyRecordWriter)(nil).CreateIdempotencyRecord), ctx, params)
+}
+
+// MockIdempotencyRecordReader is a mock of IdempotencyRecordReader interface.
+type MockIdempotencyRecordReader struct {
+	ctrl     *gomock.Controller
+	recorder *MockIdempotencyRecordReaderMockRecorder
+	isgomock struct{}
+}
+
+// MockIdempotencyRecordReaderMockRecorder is the mock recorder for MockIdempotencyRecordReader.
+type MockIdempotencyRecordReaderMockRecorder struct {
+	mock *MockIdempotencyRecordReader
+}
+
+// NewMockIdempotencyRecordReader creates a new mock instance.
+func NewMockIdempotencyRecordReader(ctrl *gomock.Controller) *MockIdempotencyRecordReader {
+	mock := &MockIdempotencyRecordReader{ctrl: ctrl}
+	mock.recorder = &MockIdempotencyRecordReaderMockRecorder{mock}
+	return mock
+}
+
+// EXPECT returns an object that allows the caller to indicate expected use.
+func (m *MockIdempotencyRecordReader) EXPECT() *MockIdempotencyRecordReaderMockRecorder {
+	return m.recorder
+}
+
+// GetIdempotencyRecord mocks base method.
+func (m *MockIdempotencyRecordReader) GetIdempotencyRecord(ctx context.Context, params ledger.GetIdempotencyRecordParams) (ledger.GetIdempotencyRecord, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetIdempotencyRecord", ctx, params)
+	ret0, _ := ret[0].(ledger.GetIdempotencyRecord)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetIdempotencyRecord indicates an expected call of GetIdempotencyRecord.
+func (mr *MockIdempotencyRecordReaderMockRecorder) GetIdempotencyRecord(ctx, params any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetIdempotencyRecord", reflect.TypeOf((*MockIdempotencyRecordReader)(nil).GetIdempotencyRecord), ctx, params)
+}
+
 // MockTransactionWriter is a mock of TransactionWriter interface.
 type MockTransactionWriter struct {
 	ctrl     *gomock.Controller

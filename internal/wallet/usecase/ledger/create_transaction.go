@@ -3,24 +3,29 @@ package ledger
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
 	"database/sql"
 	"errors"
+	"fmt"
 	"time"
 
 	"github.com/google/uuid"
-	httpledger "github.com/tqtrungse/payment/internal/wallet/endpoint/http/ledger"
+	"github.com/mailru/easyjson/jwriter"
 
 	libsql "github.com/tqtrungse/payment/internal/platform/database/sql"
 	"github.com/tqtrungse/payment/internal/wallet/domain/account"
 	"github.com/tqtrungse/payment/internal/wallet/domain/direction"
 	"github.com/tqtrungse/payment/internal/wallet/domain/transaction"
+	ledgerhttp "github.com/tqtrungse/payment/internal/wallet/endpoint/http/ledger"
 )
 
 type CreateTransactionUsecase struct {
-	db          *sql.DB
-	tranWriter  TransactionWriter
-	entryWriter EntryWriter
-	accReader   AccountReader
+	db                *sql.DB
+	tranWriter        TransactionWriter
+	entryWriter       EntryWriter
+	accReader         AccountReader
+	idempotencyWriter IdempotencyRecordWriter
+	idempotencyReader IdempotencyRecordReader
 }
 
 func NewCreateTransactionUsecase(
@@ -28,32 +33,75 @@ func NewCreateTransactionUsecase(
 	tranWriter TransactionWriter,
 	entryWriter EntryWriter,
 	accReader AccountReader,
+	idempotencyWriter IdempotencyRecordWriter,
+	idempotencyReader IdempotencyRecordReader,
 ) *CreateTransactionUsecase {
 	return &CreateTransactionUsecase{
-		db:          db,
-		tranWriter:  tranWriter,
-		entryWriter: entryWriter,
-		accReader:   accReader,
+		db:                db,
+		tranWriter:        tranWriter,
+		entryWriter:       entryWriter,
+		accReader:         accReader,
+		idempotencyWriter: idempotencyWriter,
+		idempotencyReader: idempotencyReader,
 	}
 }
 
-func (p *CreateTransactionUsecase) Create(ctx context.Context, in httpledger.CreateTransactionParams) (transaction.ID, error) {
-	tranID, err := p.create(ctx, &in)
+func (p *CreateTransactionUsecase) Create(ctx context.Context, arg ledgerhttp.CreateTransactionParams) (transaction.ID, error) {
+	fingerprint, err := getFingerprint(&arg)
+	if err != nil {
+		return 0, err
+	}
+
+	transactionID, err := p.create(ctx, &arg, fingerprint[:])
 	if err == nil {
-		return tranID, nil
+		return transactionID, nil
 	}
 	if errors.Is(err, ErrTransactionDuplicatedPrimaryKey) || errors.Is(err, ErrEntryDuplicatedPrimaryKey) {
-		return p.create(ctx, &in)
+		return p.create(ctx, &arg, fingerprint[:])
 	}
 	return 0, err
 }
 
-func (p *CreateTransactionUsecase) create(ctx context.Context, in *httpledger.CreateTransactionParams) (transaction.ID, error) {
-	var tranID transaction.ID
+func (p *CreateTransactionUsecase) create(
+	ctx context.Context,
+	arg *ledgerhttp.CreateTransactionParams,
+	fingerprint []byte,
+) (transaction.ID, error) {
+	var transactionID transaction.ID
 	var createdAt time.Time
 
 	err := libsql.Transaction(ctx, p.db, func(txCtx context.Context) error {
-		senderAccount, receiverAccount, err := p.getAccounts(txCtx, in.SenderAccountID, in.ReceiverAccountID)
+		created, err := p.idempotencyWriter.CreateIdempotencyRecord(txCtx, CreateIdempotencyRecordParams{
+			SenderAccountID: arg.SenderAccountID,
+			IdempotencyKey:  arg.IdempotenceKey,
+			Fingerprint:     fingerprint,
+		})
+		if err != nil {
+			return ErrInternal
+		}
+
+		if !created {
+			idempotence, getErr := p.idempotencyReader.GetIdempotencyRecord(txCtx, GetIdempotencyRecordParams{
+				SenderAccountID: arg.SenderAccountID,
+				IdempotencyKey:  arg.IdempotenceKey,
+			})
+			if getErr != nil {
+				if errors.Is(getErr, sql.ErrNoRows) {
+					return ErrTransactionExpired // cron job deleted expired transactions
+				}
+				return ErrInternal
+			}
+			if idempotence.TransactionID == nil {
+				return ErrTransactionProcess
+			}
+			if bytes.Compare(idempotence.Fingerprint, fingerprint) != 0 {
+				return ErrIdempotencyKeyReuse
+			}
+			transactionID = *idempotence.TransactionID
+			return nil
+		}
+
+		senderAccount, receiverAccount, err := p.getAccounts(txCtx, arg.SenderAccountID, arg.ReceiverAccountID)
 		if err != nil {
 			return err
 		}
@@ -68,41 +116,52 @@ func (p *CreateTransactionUsecase) create(ctx context.Context, in *httpledger.Cr
 			return err
 		}
 
-		tranID, createdAt, err = p.tranWriter.CreateTransaction(txCtx, CreateTransactionParams{
-			Description: in.Description,
+		transactionID, createdAt, err = p.tranWriter.CreateTransaction(txCtx, CreateTransactionParams{
+			Description: arg.Description,
 		})
 		if err != nil {
 			return err
 		}
 
 		entry1 := CreateEntryParams{
-			TransactionID: tranID,
-			AccountID:     in.SenderAccountID,
+			TransactionID: transactionID,
+			AccountID:     arg.SenderAccountID,
 			Direction:     senderDirection,
-			Amount:        in.Amount,
-			Currency:      in.Currency,
-			CreatedAt:     createdAt,
-		}
-		entry2 := CreateEntryParams{
-			TransactionID: tranID,
-			AccountID:     in.ReceiverAccountID,
-			Direction:     receiverDirection,
-			Amount:        in.Amount,
-			Currency:      in.Currency,
+			Amount:        arg.Amount,
+			Currency:      arg.Currency,
 			CreatedAt:     createdAt,
 		}
 
-		if bytes.Compare(entry1.AccountID[:], entry2.AccountID[:]) > 0 {
+		entry2 := CreateEntryParams{
+			TransactionID: transactionID,
+			AccountID:     arg.ReceiverAccountID,
+			Direction:     receiverDirection,
+			Amount:        arg.Amount,
+			Currency:      arg.Currency,
+			CreatedAt:     createdAt,
+		}
+		if bytes.Compare(arg.SenderAccountID[:], arg.ReceiverAccountID[:]) > 0 {
 			entry1, entry2 = entry2, entry1
 		}
 
-		_, err = p.entryWriter.CreateEntry(txCtx, entry1)
-		if err == nil {
-			_, err = p.entryWriter.CreateEntry(txCtx, entry2)
+		if _, err = p.entryWriter.CreateEntry(txCtx, entry1); err != nil {
+			return err
 		}
-		return err
+
+		if _, err = p.entryWriter.CreateEntry(txCtx, entry2); err != nil {
+			return err
+		}
+
+		if err = p.idempotencyWriter.CompleteIdempotencyRecord(txCtx, CompleteIdempotencyRecordParams{
+			SenderAccountID: arg.SenderAccountID,
+			IdempotencyKey:  arg.IdempotenceKey,
+			TransactionID:   transactionID,
+		}); err != nil {
+			return err
+		}
+		return nil
 	})
-	return tranID, err
+	return transactionID, err
 }
 
 func (p *CreateTransactionUsecase) getAccounts(txCtx context.Context, senderAccountID, receiverAccountID uuid.UUID) (account.Info, account.Info, error) {
@@ -113,12 +172,12 @@ func (p *CreateTransactionUsecase) getAccounts(txCtx context.Context, senderAcco
 
 	senderAccount, ok := accounts[senderAccountID]
 	if !ok {
-		return account.Info{}, account.Info{}, ErrAccountNotFound
+		return account.Info{}, account.Info{}, ErrAccountSenderNotFound
 	}
 
 	receiverAccount, ok := accounts[receiverAccountID]
 	if !ok {
-		return account.Info{}, account.Info{}, ErrAccountNotFound
+		return account.Info{}, account.Info{}, ErrAccountReceiverNotFound
 	}
 	return senderAccount, receiverAccount, nil
 }
@@ -140,4 +199,24 @@ func postingDirection(normal direction.Type, increase bool) (direction.Type, err
 	default:
 		return direction.Types.Unspecified, ErrNormalBalanceInvalid
 	}
+}
+
+func getFingerprint(arg *ledgerhttp.CreateTransactionParams) ([sha256.Size]byte, error) {
+	var (
+		sum [sha256.Size]byte
+		w   jwriter.Writer
+	)
+
+	arg.MarshalEasyJSON(&w)
+	if w.Error != nil {
+		return sum, fmt.Errorf("%w: marshal fingerprint: %w", ErrInternal, w.Error)
+	}
+
+	h := sha256.New()
+	if _, err := w.DumpTo(h); err != nil {
+		return sum, fmt.Errorf("%w: write fingerprint: %w", ErrInternal, err)
+	}
+
+	h.Sum(sum[:0])
+	return sum, nil
 }
