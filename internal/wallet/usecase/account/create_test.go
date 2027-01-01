@@ -8,7 +8,7 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/tqtrungse/payment/internal/wallet/domain/direction"
-	httpaccount "github.com/tqtrungse/payment/internal/wallet/endpoint/http/account"
+	accounthttp "github.com/tqtrungse/payment/internal/wallet/endpoint/http/account"
 	accountusecase "github.com/tqtrungse/payment/internal/wallet/usecase/account"
 	"github.com/tqtrungse/payment/internal/wallet/usecase/account/mocks"
 )
@@ -20,7 +20,7 @@ func TestCreateUsecase_Create(t *testing.T) {
 
 	testCases := []struct {
 		name      string
-		params    httpaccount.CreateAccountParams
+		arg       accounthttp.CreateAccountParams
 		writerID  uuid.UUID
 		writerErr error
 		wantID    uuid.UUID
@@ -28,7 +28,7 @@ func TestCreateUsecase_Create(t *testing.T) {
 	}{
 		{
 			name: "returns created account ID",
-			params: httpaccount.CreateAccountParams{
+			arg: accounthttp.CreateAccountParams{
 				OwnerID:       &ownerID,
 				Name:          "Cash",
 				Currency:      "USD",
@@ -39,7 +39,7 @@ func TestCreateUsecase_Create(t *testing.T) {
 		},
 		{
 			name: "allows nil owner ID",
-			params: httpaccount.CreateAccountParams{
+			arg: accounthttp.CreateAccountParams{
 				OwnerID:       nil,
 				Name:          "Cash",
 				Currency:      "USD",
@@ -50,7 +50,7 @@ func TestCreateUsecase_Create(t *testing.T) {
 		},
 		{
 			name: "returns writer error",
-			params: httpaccount.CreateAccountParams{
+			arg: accounthttp.CreateAccountParams{
 				OwnerID:       &ownerID,
 				Name:          "Cash",
 				Currency:      "USD",
@@ -72,15 +72,15 @@ func TestCreateUsecase_Create(t *testing.T) {
 			writer.
 				EXPECT().
 				CreateAccount(t.Context(), accountusecase.CreateAccountParams{
-					OwnerID:       testCase.params.OwnerID,
-					Name:          testCase.params.Name,
-					Currency:      testCase.params.Currency,
-					NormalBalance: testCase.params.NormalBalance,
+					OwnerID:       testCase.arg.OwnerID,
+					Name:          testCase.arg.Name,
+					Currency:      testCase.arg.Currency,
+					NormalBalance: testCase.arg.NormalBalance,
 				}).
 				Return(testCase.writerID, testCase.writerErr)
 
 			usecase := accountusecase.NewCreateUsecase(writer)
-			gotID, err := usecase.Create(t.Context(), testCase.params)
+			gotID, err := usecase.Create(t.Context(), testCase.arg)
 			if !errors.Is(err, testCase.wantErr) {
 				t.Fatalf("Create() error = %v, want %v", err, testCase.wantErr)
 			}

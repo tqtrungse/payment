@@ -5,7 +5,7 @@ import (
 
 	"github.com/google/uuid"
 
-	httpaccount "github.com/tqtrungse/payment/internal/wallet/endpoint/http/account"
+	accounthttp "github.com/tqtrungse/payment/internal/wallet/endpoint/http/account"
 )
 
 type CreateUsecase struct {
@@ -18,11 +18,11 @@ func NewCreateUsecase(accWriter AccWriter) *CreateUsecase {
 	}
 }
 
-func (p *CreateUsecase) Create(ctx context.Context, in httpaccount.CreateAccountParams) (uuid.UUID, error) {
+func (p *CreateUsecase) Create(ctx context.Context, arg accounthttp.CreateAccountParams) (uuid.UUID, error) {
 	return p.accWriter.CreateAccount(ctx, CreateAccountParams{
-		OwnerID:       in.OwnerID,
-		Name:          in.Name,
-		Currency:      in.Currency,
-		NormalBalance: in.NormalBalance,
+		OwnerID:       arg.OwnerID,
+		Name:          arg.Name,
+		Currency:      arg.Currency,
+		NormalBalance: arg.NormalBalance,
 	})
 }

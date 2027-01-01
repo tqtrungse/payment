@@ -6,18 +6,18 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/tqtrungse/payment/internal/wallet/domain/account"
-	accountusecase "github.com/tqtrungse/payment/internal/wallet/usecase/account"
+	usecaseaccount "github.com/tqtrungse/payment/internal/wallet/usecase/account"
 )
 
-func (p *Endpoint) CreateAccount(ctx context.Context, params accountusecase.CreateAccountParams) (uuid.UUID, error) {
-	normalBalance, err := toEntryDirection(params.NormalBalance)
+func (p *Endpoint) CreateAccount(ctx context.Context, arg usecaseaccount.CreateAccountParams) (uuid.UUID, error) {
+	normalBalance, err := toEntryDirection(arg.NormalBalance)
 	if err != nil {
 		return uuid.Nil, err
 	}
 	return p.queriesFor(ctx).CreateAccount(ctx, CreateAccountParams{
-		OwnerID:       params.OwnerID,
-		Name:          params.Name,
-		Currency:      params.Currency,
+		OwnerID:       arg.OwnerID,
+		Name:          arg.Name,
+		Currency:      arg.Currency,
 		NormalBalance: normalBalance,
 	})
 }

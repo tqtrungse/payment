@@ -6,23 +6,23 @@ import (
 
 	"github.com/tqtrungse/payment/internal/platform/database/sql"
 	"github.com/tqtrungse/payment/internal/wallet/domain/transaction"
-	ledgerusecase "github.com/tqtrungse/payment/internal/wallet/usecase/ledger"
+	usecaseledger "github.com/tqtrungse/payment/internal/wallet/usecase/ledger"
 )
 
-func (p *Endpoint) CreateTransaction(ctx context.Context, params ledgerusecase.CreateTransactionParams) (transaction.ID, time.Time, error) {
-	row, err := p.queriesFor(ctx).CreateTransaction(ctx, params.Description)
+func (p *Endpoint) CreateTransaction(ctx context.Context, arg usecaseledger.CreateTransactionParams) (transaction.ID, time.Time, error) {
+	row, err := p.queriesFor(ctx).CreateTransaction(ctx, arg.Description)
 	if err == nil {
 		return transaction.ID(row.ID), row.CreatedAt, nil
 	}
 
 	if violation, _, ok := sql.ParseViolationError(err); ok && violation == sql.Violations.Unique {
-		err = ledgerusecase.ErrTransactionDuplicatedPrimaryKey
+		err = usecaseledger.ErrTransactionDuplicatedPrimaryKey
 	}
 	return 0, time.Time{}, err
 }
 
-func (p *Endpoint) CreateEntry(ctx context.Context, params ledgerusecase.CreateEntryParams) (transaction.EntryID, error) {
-	direction, err := toEntryDirection(params.Direction)
+func (p *Endpoint) CreateEntry(ctx context.Context, arg usecaseledger.CreateEntryParams) (transaction.EntryID, error) {
+	direction, err := toEntryDirection(arg.Direction)
 	if err != nil {
 		return 0, err
 	}
@@ -30,12 +30,12 @@ func (p *Endpoint) CreateEntry(ctx context.Context, params ledgerusecase.CreateE
 	id, err := p.queriesFor(ctx).CreateEntry(
 		ctx,
 		CreateEntryParams{
-			TransactionID: params.TransactionID.Int64(),
-			AccountID:     params.AccountID,
+			TransactionID: arg.TransactionID.Int64(),
+			AccountID:     arg.AccountID,
 			Direction:     direction,
-			Amount:        params.Amount,
-			Currency:      params.Currency,
-			CreatedAt:     params.CreatedAt,
+			Amount:        arg.Amount,
+			Currency:      arg.Currency,
+			CreatedAt:     arg.CreatedAt,
 		},
 	)
 	if err == nil {
@@ -43,7 +43,7 @@ func (p *Endpoint) CreateEntry(ctx context.Context, params ledgerusecase.CreateE
 	}
 
 	if violation, _, ok := sql.ParseViolationError(err); ok && violation == sql.Violations.Unique {
-		err = ledgerusecase.ErrEntryDuplicatedPrimaryKey
+		err = usecaseledger.ErrEntryDuplicatedPrimaryKey
 	}
 	return 0, err
 }

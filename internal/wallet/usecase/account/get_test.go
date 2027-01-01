@@ -10,7 +10,7 @@ import (
 	"github.com/google/uuid"
 	"go.uber.org/mock/gomock"
 
-	domainaccount "github.com/tqtrungse/payment/internal/wallet/domain/account"
+	"github.com/tqtrungse/payment/internal/wallet/domain/account"
 	"github.com/tqtrungse/payment/internal/wallet/domain/direction"
 	accountusecase "github.com/tqtrungse/payment/internal/wallet/usecase/account"
 	"github.com/tqtrungse/payment/internal/wallet/usecase/account/mocks"
@@ -19,7 +19,7 @@ import (
 func TestGetUsecase_Get(t *testing.T) {
 	accountID := uuid.MustParse("11111111-1111-1111-1111-111111111111")
 	ownerID := uuid.MustParse("22222222-2222-2222-2222-222222222222")
-	accountInfo := domainaccount.Info{
+	accountInfo := account.Info{
 		ID:            accountID,
 		OwnerID:       &ownerID,
 		Name:          "Cash",
@@ -34,19 +34,19 @@ func TestGetUsecase_Get(t *testing.T) {
 
 	testCases := []struct {
 		name           string
-		readerAccounts map[uuid.UUID]domainaccount.Info
+		readerAccounts map[uuid.UUID]account.Info
 		readerErr      error
-		wantInfo       domainaccount.Info
+		wantInfo       account.Info
 		wantErr        error
 	}{
 		{
 			name:           "returns account",
-			readerAccounts: map[uuid.UUID]domainaccount.Info{accountID: accountInfo},
+			readerAccounts: map[uuid.UUID]account.Info{accountID: accountInfo},
 			wantInfo:       accountInfo,
 		},
 		{
 			name:           "returns not found when account is missing from result",
-			readerAccounts: map[uuid.UUID]domainaccount.Info{otherID: accountInfo},
+			readerAccounts: map[uuid.UUID]account.Info{otherID: accountInfo},
 			wantErr:        accountusecase.ErrAccountNotFound,
 		},
 		{
