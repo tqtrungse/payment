@@ -7,3 +7,14 @@ tasks:
     cmds:
       - mockgen -source=./usecase/account/ports.go -destination=./usecase/account/mocks/ports.go -package=mocks
       - mockgen -source=./usecase/ledger/ports.go -destination=./usecase/ledger/mocks/ports.go -package=mocks
+
+  lint:
+    desc: Run golangci-lint
+    cmds:
+      - golangci-lint run ./...
+
+  easyjson:
+    desc: Generate JSON marshalers
+    dir: '{{.TASKFILE_DIR}}'
+    cmds:
+      - easyjson -all ./endpoint/http/ledger/ports.go

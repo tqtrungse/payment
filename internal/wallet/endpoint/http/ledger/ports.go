@@ -8,12 +8,14 @@ import (
 	"github.com/tqtrungse/payment/internal/wallet/domain/transaction"
 )
 
+//easyjson:json
 type CreateTransactionParams struct {
-	SenderAccountID   uuid.UUID
-	ReceiverAccountID uuid.UUID
-	Description       string
-	Amount            int64
-	Currency          string
+	IdempotenceKey    uuid.UUID `json:"-"`
+	SenderAccountID   uuid.UUID `json:"sender_account_id;omitempty"`
+	ReceiverAccountID uuid.UUID `json:"receiver_account_id;omitempty"`
+	Description       string    `json:"description;omitempty"`
+	Amount            int64     `json:"amount;omitempty"`
+	Currency          string    `json:"currency;omitempty"`
 }
 
 type TransactionCreator interface {
