@@ -7,6 +7,8 @@ tasks:
     cmds:
       - mockgen -source=./usecase/account/ports.go -destination=./usecase/account/mocks/ports.go -package=mocks
       - mockgen -source=./usecase/ledger/ports.go -destination=./usecase/ledger/mocks/ports.go -package=mocks
+      - mockgen -source=./usecase/port/account.go -destination=./usecase/port/mocks/account.go -package=mocks
+      - mockgen -source=./usecase/port/ledger.go -destination=./usecase/port/mocks/ledger.go -package=mocks
 
   lint:
     desc: Run golangci-lint
@@ -20,3 +22,9 @@ tasks:
       env: '{{.env | default "local"}}'
     cmds:
       - go run . -env {{.env}}
+
+  test:
+    desc: Run unit tests
+    dir: '{{.TASKFILE_DIR}}'
+    cmds:
+      - go test ./...

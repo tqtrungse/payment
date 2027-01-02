@@ -5,8 +5,8 @@ import (
 
 	"google.golang.org/protobuf/types/known/timestamppb"
 
+	libuuid "github.com/tqtrungse/payment/internal/platform/uuid"
 	"github.com/tqtrungse/payment/internal/wallet/domain/direction"
-	"github.com/tqtrungse/payment/internal/wallet/endpoint/grpc/v1/transform"
 	"github.com/tqtrungse/payment/internal/wallet/usecase/port"
 	walletv1 "github.com/tqtrungse/payment/proto/wallet/v1"
 )
@@ -28,7 +28,7 @@ func (p *Server) CreateWallet(ctx context.Context, req *walletv1.CreateWalletReq
 }
 
 func (p *Server) GetWallet(ctx context.Context, req *walletv1.GetWalletRequest) (*walletv1.GetWalletResponse, error) {
-	id, err := transform.ToUUID(req.GetWalletId())
+	id, err := libuuid.Parse(req.GetWalletId())
 	if err != nil {
 		return nil, err
 	}
@@ -49,7 +49,7 @@ func (p *Server) GetWallet(ctx context.Context, req *walletv1.GetWalletRequest) 
 }
 
 func (p *Server) GetBalance(ctx context.Context, req *walletv1.GetBalanceRequest) (*walletv1.GetBalanceResponse, error) {
-	id, err := transform.ToUUID(req.GetWalletId())
+	id, err := libuuid.Parse(req.GetWalletId())
 	if err != nil {
 		return nil, err
 	}
