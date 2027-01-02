@@ -18,7 +18,7 @@ import (
 	libgrpc "github.com/tqtrungse/payment/internal/platform/grpc"
 	grpcv1 "github.com/tqtrungse/payment/internal/wallet/endpoint/grpc/v1"
 	"github.com/tqtrungse/payment/internal/wallet/infrastructure/datastore"
-	usecaseaccount "github.com/tqtrungse/payment/internal/wallet/usecase/account"
+	"github.com/tqtrungse/payment/internal/wallet/usecase/account"
 )
 
 func main() {
@@ -80,9 +80,9 @@ func run() error {
 
 	querier := datastore.NewQuerier(db)
 
-	accountCreator := usecaseaccount.NewCreateUsecase(querier)
-	accountGetter := usecaseaccount.NewGetUsecase(querier)
-	accountBalanceGetter := usecaseaccount.NewGetAccountBalanceUsecase(querier)
+	accountCreator := account.NewCreateUsecase(querier)
+	accountGetter := account.NewGetUsecase(querier)
+	accountBalanceGetter := account.NewGetAccountBalanceUsecase(querier)
 
 	server := grpcv1.NewServer(grpcConf, logger, accountCreator, accountGetter, accountBalanceGetter)
 
