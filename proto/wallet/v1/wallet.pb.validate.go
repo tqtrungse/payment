@@ -292,16 +292,15 @@ func (m *CreateWalletRequest) validate(all bool) error {
 
 	var errors []error
 
-	if utf8.RuneCountInString(m.GetCurrency()) != 3 {
+	if !_CreateWalletRequest_Currency_Pattern.MatchString(m.GetCurrency()) {
 		err := CreateWalletRequestValidationError{
 			field:  "Currency",
-			reason: "value length must be 3 runes",
+			reason: "value does not match regex pattern \"^[A-Z]{3}$\"",
 		}
 		if !all {
 			return err
 		}
 		errors = append(errors, err)
-
 	}
 
 	if len(errors) > 0 {
@@ -383,6 +382,8 @@ var _ interface {
 	Cause() error
 	ErrorName() string
 } = CreateWalletRequestValidationError{}
+
+var _CreateWalletRequest_Currency_Pattern = regexp.MustCompile("^[A-Z]{3}$")
 
 // Validate checks the field values on CreateWalletResponse with the rules
 // defined in the proto definition for this message. If any rules are

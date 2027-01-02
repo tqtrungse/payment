@@ -435,9 +435,10 @@ const file_wallet_v1_wallet_proto_rawDesc = "" +
 	"\bowner_id\x18\x02 \x01(\tR\aownerId\x12\x1a\n" +
 	"\bcurrency\x18\x03 \x01(\tR\bcurrency\x129\n" +
 	"\n" +
-	"created_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\"<\n" +
-	"\x13CreateWalletRequest\x12%\n" +
-	"\bcurrency\x18\x01 \x01(\tB\t\xfaB\x06r\x04\x10\x03\x18\x03R\bcurrency\"&\n" +
+	"created_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\"D\n" +
+	"\x13CreateWalletRequest\x12-\n" +
+	"\bcurrency\x18\x01 \x01(\tB\x11\xfaB\x0er\f2\n" +
+	"^[A-Z]{3}$R\bcurrency\"&\n" +
 	"\x14CreateWalletResponse\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\"\x8e\x01\n" +
 	"\x10GetWalletRequest\x12z\n" +

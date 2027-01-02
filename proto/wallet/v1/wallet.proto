@@ -39,8 +39,7 @@ message Wallet {
 
 message CreateWalletRequest {
   string currency = 1 [(validate.rules).string = {
-    min_len: 3,
-    max_len: 3
+    pattern: "^[A-Z]{3}$"
   }];
 }
 
