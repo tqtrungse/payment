@@ -24,6 +24,9 @@ func (c *Config) Load(loader config.Loader) error {
 	if c.Port, err = loader.GetInt32("GRPC_PORT"); err != nil {
 		return err
 	}
+	if c.EnableReflection, err = loader.GetBool("GRPC_ENABLE_REFLECTION"); err != nil {
+		return err
+	}
 
 	return nil
 }

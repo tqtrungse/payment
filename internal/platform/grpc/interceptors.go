@@ -20,6 +20,7 @@ func UnaryInterceptors(logger *zap.Logger) []grpc.UnaryServerInterceptor {
 		recovery.UnaryServerInterceptor(interceptorRecovery(logger)),
 		logging.UnaryServerInterceptor(interceptorLogger(logger)),
 		validator.UnaryServerInterceptor(validator.WithFailFast()),
+		unaryErrorInterceptor(logger),
 	}
 }
 
@@ -28,6 +29,7 @@ func StreamInterceptors(logger *zap.Logger) []grpc.StreamServerInterceptor {
 		recovery.StreamServerInterceptor(interceptorRecovery(logger)),
 		logging.StreamServerInterceptor(interceptorLogger(logger)),
 		validator.StreamServerInterceptor(validator.WithFailFast()),
+		streamErrorInterceptor(logger),
 	}
 }
 
@@ -71,6 +73,29 @@ func interceptorRecovery(logger *zap.Logger) recovery.Option {
 			"internal server error",
 		)
 	})
+}
+
+func unaryErrorInterceptor(logger *zap.Logger) grpc.UnaryServerInterceptor {
+	return func(
+		ctx context.Context,
+		req any,
+		info *grpc.UnaryServerInfo,
+		handler grpc.UnaryHandler,
+	) (any, error) {
+		resp, err := handler(ctx, req)
+		return resp, toStatus(logger, err)
+	}
+}
+
+func streamErrorInterceptor(logger *zap.Logger) grpc.StreamServerInterceptor {
+	return func(
+		srv any,
+		ss grpc.ServerStream,
+		info *grpc.StreamServerInfo,
+		handler grpc.StreamHandler,
+	) error {
+		return toStatus(logger, handler(srv, ss))
+	}
 }
 
 func anyToZapFields(fields []any) []zap.Field {
