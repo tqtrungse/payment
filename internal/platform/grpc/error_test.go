@@ -66,6 +66,12 @@ func TestToStatus_KnownErrors(t *testing.T) {
 			wantMsg:  liberr.ErrNormalBalanceInvalid.Error(),
 		},
 		{
+			name:     "id invalid",
+			err:      fmt.Errorf("%w: id is not a UUID v7", liberr.ErrUuidInvalid),
+			wantCode: codes.InvalidArgument,
+			wantMsg:  liberr.ErrUuidInvalid.Error(),
+		},
+		{
 			name:     "internal",
 			err:      fmt.Errorf("%w: db down", liberr.ErrInternal),
 			wantCode: codes.Internal,

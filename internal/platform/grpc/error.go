@@ -29,8 +29,8 @@ func errorStatus(err error) (*status.Status, bool) {
 	case errors.Is(err, liberr.ErrTransactionProcess):
 		return status.New(codes.FailedPrecondition, liberr.ErrTransactionProcess.Error()), true
 
-	case errors.Is(err, liberr.ErrIdInvalid):
-		return status.New(codes.FailedPrecondition, liberr.ErrIdInvalid.Error()), true
+	case errors.Is(err, liberr.ErrUuidInvalid):
+		return status.New(codes.InvalidArgument, liberr.ErrUuidInvalid.Error()), true
 
 	case errors.Is(err, liberr.ErrNormalBalanceInvalid):
 		return status.New(codes.InvalidArgument, liberr.ErrNormalBalanceInvalid.Error()), true
