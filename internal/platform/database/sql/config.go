@@ -44,7 +44,7 @@ type Config struct {
 // zero, so ApplyDefaults applies the default value.
 func (c *Config) Load(loader config.Loader) error {
 	if loader == nil {
-		return liberr.ErrConfigLoaderNil
+		return liberr.ErrConfigLoaderRequired
 	}
 
 	var err error
@@ -74,7 +74,7 @@ func (c *Config) Load(loader config.Loader) error {
 // Load reads the Postgres options that do not have a database/sql equivalent.
 func (c *PgConfig) Load(loader config.Loader) error {
 	if loader == nil {
-		return liberr.ErrConfigLoaderNil
+		return liberr.ErrConfigLoaderRequired
 	}
 
 	var err error

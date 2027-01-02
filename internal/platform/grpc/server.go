@@ -27,16 +27,16 @@ func (s *Server) Start(
 	streamInterceptors []grpc.StreamServerInterceptor,
 ) error {
 	if logger == nil {
-		return liberr.ErrLoggerNil
+		return liberr.ErrLoggerRequired
 	}
 	if listener == nil {
-		return liberr.ErrGrpcListenerNil
+		return liberr.ErrGrpcListenerRequired
 	}
 	if funcRegister == nil {
-		return liberr.ErrGrpcFuncRegisterNil
+		return liberr.ErrGrpcFuncRegisterRequired
 	}
 	if len(unaryInterceptors) == 0 && len(streamInterceptors) == 0 {
-		return liberr.ErrGrpcInterceptorsNil
+		return liberr.ErrGrpcInterceptorsRequired
 	}
 
 	served := false
@@ -46,7 +46,7 @@ func (s *Server) Start(
 		}
 	}()
 
-	opts := make([]grpc.ServerOption, 0, len(options) + len(unaryInterceptors) + len(streamInterceptors))
+	opts := make([]grpc.ServerOption, 0, len(options)+len(unaryInterceptors)+len(streamInterceptors))
 	if len(options) > 0 {
 		opts = append(opts, options...)
 	}

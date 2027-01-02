@@ -13,7 +13,7 @@ type Config struct {
 
 func (c *Config) Load(loader config.Loader) error {
 	if loader == nil {
-		return liberr.ErrConfigLoaderNil
+		return liberr.ErrConfigLoaderRequired
 	}
 
 	var err error
