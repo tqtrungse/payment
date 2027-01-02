@@ -20,6 +20,7 @@ go.work.sum
 # Environment files
 .env
 .*.env
+!.template.env
 
 # OS and editor files
 .DS_Store

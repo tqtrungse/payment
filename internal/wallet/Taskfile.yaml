@@ -13,8 +13,10 @@ tasks:
     cmds:
       - golangci-lint run ./...
 
-  easyjson:
-    desc: Generate JSON marshalers
-    dir: '{{.TASKFILE_DIR}}'
+  run:
+    desc: Run the wallet service (set env=local or env=prod, default local)
+    dir: '{{.TASKFILE_DIR}}/../../cmd/wallet'
+    vars:
+      env: '{{.env | default "local"}}'
     cmds:
-      - easyjson -all ./endpoint/grpc/v1/ports.go
+      - go run . -env {{.env}}
