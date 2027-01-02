@@ -12,3 +12,6 @@ includes:
 
   wallet:
     taskfile: ./internal/wallet/Taskfile.yaml
+
+  gateway:
+    taskfile: ./internal/gateway/Taskfile.yaml

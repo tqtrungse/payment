@@ -1,0 +1,34 @@
+version: '3'
+
+tasks:
+  mock:
+    desc: Generate Go mocks
+    dir: '{{.TASKFILE_DIR}}'
+    cmds:
+      - mockgen -source=./usecase/wallet/ports.go -destination=./usecase/wallet/mocks/ports.go -package=mocks
+      - mockgen -source=./usecase/port/wallet.go -destination=./usecase/port/mocks/ports.go -package=mocks
+
+  lint:
+    desc: Run golangci-lint
+    cmds:
+      - golangci-lint run ./...
+
+  easyjson:
+    desc: Generate JSON marshalers
+    dir: '{{.TASKFILE_DIR}}'
+    cmds:
+      - easyjson ./endpoint/http/v1/payload.go
+
+  test:
+    desc: Run unit tests
+    dir: '{{.TASKFILE_DIR}}'
+    cmds:
+      - go test ./...
+
+  run:
+    desc: Run the gateway service (set env=local or env=prod, default local)
+    dir: '{{.TASKFILE_DIR}}/../../cmd/gateway'
+    vars:
+      env: '{{.env | default "local"}}'
+    cmds:
+      - go run . -env {{.env}}
