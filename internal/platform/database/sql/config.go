@@ -3,6 +3,9 @@ package sql
 import (
 	"runtime"
 	"time"
+
+	"github.com/tqtrungse/payment/internal/platform/config"
+	liberr "github.com/tqtrungse/payment/internal/platform/error"
 )
 
 type Config struct {
@@ -35,6 +38,57 @@ type Config struct {
 	//
 	// Optional.
 	Pg *PgConfig
+}
+
+// Load reads the pool settings from loader. An absent key leaves the field
+// zero, so ApplyDefaults applies the default value.
+func (c *Config) Load(loader config.Loader) error {
+	if loader == nil {
+		return liberr.ErrConfigLoaderNil
+	}
+
+	var err error
+
+	if c.MaxOpenConns, err = loader.GetInt32("POSTGRES_MAX_OPEN_CONNS"); err != nil {
+		return err
+	}
+	if c.ConnMaxLifetime, err = loader.GetDuration("POSTGRES_CONN_MAX_LIFETIME"); err != nil {
+		return err
+	}
+	if c.ConnMaxIdleTime, err = loader.GetDuration("POSTGRES_CONN_MAX_IDLE_TIME"); err != nil {
+		return err
+	}
+	if c.ConnectTimeout, err = loader.GetDuration("POSTGRES_CONNECT_TIMEOUT"); err != nil {
+		return err
+	}
+
+	if c.Pg == nil {
+		c.Pg = &PgConfig{}
+	}
+	if err = c.Pg.Load(loader); err != nil {
+		return err
+	}
+	return nil
+}
+
+// Load reads the Postgres options that do not have a database/sql equivalent.
+func (c *PgConfig) Load(loader config.Loader) error {
+	if loader == nil {
+		return liberr.ErrConfigLoaderNil
+	}
+
+	var err error
+
+	if c.MinIdleConns, err = loader.GetInt32("POSTGRES_MIN_IDLE_CONNS"); err != nil {
+		return err
+	}
+	if c.HealthCheckInterval, err = loader.GetDuration("POSTGRES_HEALTH_CHECK_INTERVAL"); err != nil {
+		return err
+	}
+	if c.ConnLifetimeJitter, err = loader.GetDuration("POSTGRES_CONN_LIFETIME_JITTER"); err != nil {
+		return err
+	}
+	return nil
 }
 
 // ApplyDefaults sets the default value for each zero or negative field.
