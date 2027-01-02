@@ -1,0 +1,14 @@
+version: '3'
+
+tasks:
+  up:
+    desc: Start the infrastructure
+    dir: '{{.TASKFILE_DIR}}'
+    cmds:
+      - bash infra.sh up --wait
+
+  down:
+    desc: Stop the infrastructure
+    dir: '{{.TASKFILE_DIR}}'
+    cmds:
+      - bash infra.sh down

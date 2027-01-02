@@ -1,0 +1,10 @@
+version: '3'
+
+tasks:
+  gen:
+    desc: Generate Go code from protobuf definitions
+    dir: '{{.TASKFILE_DIR}}'
+    requires:
+      vars: [ name ]
+    cmds:
+      - buf generate --template buf.gen.yaml --path {{.name}}/v1
