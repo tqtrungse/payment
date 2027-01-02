@@ -121,6 +121,10 @@ func (p viperLoader) GetInt32(key string) (int32, error) {
 	return getValue(p.v, key, cast.ToInt32E)
 }
 
+func (p viperLoader) GetBool(key string) (bool, error) {
+	return getValue(p.v, key, cast.ToBoolE)
+}
+
 func (p viperLoader) GetDuration(key string) (time.Duration, error) {
 	return getValue(p.v, key, toDuration)
 }

@@ -19,6 +19,8 @@ type Loader interface {
 
 	GetInt32(key string) (int32, error)
 
+	GetBool(key string) (bool, error)
+
 	// GetDuration returns the value of key as a duration. The value must have
 	// a unit, such as 5s or 1m30s. The value 0 is also valid.
 	GetDuration(key string) (time.Duration, error)

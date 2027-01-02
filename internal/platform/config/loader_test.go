@@ -604,6 +604,101 @@ func TestGetInt32_Invalid(t *testing.T) {
 	}
 }
 
+func TestGetBool(t *testing.T) {
+	t.Parallel()
+
+	for _, test := range []struct {
+		name  string
+		value any
+		want  bool
+	}{
+		{
+			name:  "true",
+			value: true,
+			want:  true,
+		},
+		{
+			name:  "false",
+			value: false,
+			want:  false,
+		},
+		{
+			name:  "string true",
+			value: "true",
+			want:  true,
+		},
+		{
+			name:  "string 1",
+			value: "1",
+			want:  true,
+		},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
+
+			v := viper.New()
+			v.Set("enabled", test.value)
+
+			got, err := newViperLoader(v).GetBool("enabled")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got != test.want {
+				t.Error("expected", test.want, "got", got)
+			}
+		})
+	}
+}
+
+func TestGetBool_Absent(t *testing.T) {
+	t.Parallel()
+
+	got, err := newViperLoader(viper.New()).GetBool("enabled")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got {
+		t.Error("expected false, got", got)
+	}
+}
+
+func TestGetBool_Invalid(t *testing.T) {
+	t.Parallel()
+
+	for _, test := range []struct {
+		name  string
+		value any
+	}{
+		{
+			name:  "empty string",
+			value: "",
+		},
+		{
+			name:  "not a bool",
+			value: "maybe",
+		},
+		{
+			name:  "map value",
+			value: map[string]any{"a": 1},
+		},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
+
+			v := viper.New()
+			v.Set("enabled", test.value)
+
+			_, err := newViperLoader(v).GetBool("enabled")
+			if err == nil {
+				t.Fatal("expected an error")
+			}
+			if !strings.Contains(err.Error(), "enabled:") {
+				t.Fatal(`expected error to contain "enabled:"`)
+			}
+		})
+	}
+}
+
 func TestGetDuration_Absent(t *testing.T) {
 	t.Parallel()
 
