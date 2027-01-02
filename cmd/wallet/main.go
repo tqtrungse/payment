@@ -10,12 +10,12 @@ import (
 	"syscall"
 
 	"go.uber.org/zap"
-	"go.uber.org/zap/zapcore"
 	"google.golang.org/grpc"
 
 	"github.com/tqtrungse/payment/internal/platform/config"
 	libsql "github.com/tqtrungse/payment/internal/platform/database/sql"
 	libgrpc "github.com/tqtrungse/payment/internal/platform/grpc"
+	"github.com/tqtrungse/payment/internal/platform/logging"
 	grpcv1 "github.com/tqtrungse/payment/internal/wallet/endpoint/grpc/v1"
 	"github.com/tqtrungse/payment/internal/wallet/infrastructure/datastore"
 	"github.com/tqtrungse/payment/internal/wallet/usecase/account"
@@ -43,7 +43,7 @@ func run() error {
 		return fmt.Errorf("load config: %w", err)
 	}
 
-	logger, err := newLogger(env, loader)
+	logger, err := logging.New(env, loader)
 	if err != nil {
 		return fmt.Errorf("create logger: %w", err)
 	}
@@ -92,41 +92,4 @@ func run() error {
 	}
 	logger.Info("wallet service stopped")
 	return nil
-}
-
-func newLogger(env config.Env, loader config.Loader) (*zap.Logger, error) {
-	var zapConf zap.Config
-	switch env {
-	case config.EnvLocal:
-		zapConf = zap.NewDevelopmentConfig()
-	case config.EnvProd:
-		zapConf = zap.NewProductionConfig()
-	default:
-		return nil, fmt.Errorf("unsupported config environment %q", env)
-	}
-
-	// Use the same field names and encodings in every environment so that log
-	// pipelines can query the logs of local and production in the same way.
-	zapConf.EncoderConfig.TimeKey = "timestamp"
-	zapConf.EncoderConfig.LevelKey = "level"
-	zapConf.EncoderConfig.NameKey = "logger"
-	zapConf.EncoderConfig.CallerKey = "caller"
-	zapConf.EncoderConfig.MessageKey = "message"
-	zapConf.EncoderConfig.StacktraceKey = "stacktrace"
-	zapConf.EncoderConfig.EncodeTime = zapcore.ISO8601TimeEncoder
-	zapConf.EncoderConfig.EncodeLevel = zapcore.LowercaseLevelEncoder
-
-	// LOG_LEVEL is optional; when absent, keep the default level of the
-	// environment (debug for local, info for prod).
-	level, err := loader.GetStringTrimmedSpace("LOG_LEVEL")
-	if err != nil {
-		return nil, fmt.Errorf("load LOG_LEVEL: %w", err)
-	}
-	if level != "" {
-		if err = zapConf.Level.UnmarshalText([]byte(level)); err != nil {
-			return nil, fmt.Errorf("LOG_LEVEL: %w", err)
-		}
-	}
-
-	return zapConf.Build()
 }
