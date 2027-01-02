@@ -8,9 +8,9 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/tqtrungse/payment/internal/wallet/domain/direction"
-	grpcv1 "github.com/tqtrungse/payment/internal/wallet/endpoint/grpc/v1"
 	"github.com/tqtrungse/payment/internal/wallet/usecase/account"
 	"github.com/tqtrungse/payment/internal/wallet/usecase/account/mocks"
+	"github.com/tqtrungse/payment/internal/wallet/usecase/port"
 )
 
 func TestCreateUsecase_Create(t *testing.T) {
@@ -20,7 +20,7 @@ func TestCreateUsecase_Create(t *testing.T) {
 
 	testCases := []struct {
 		name      string
-		arg       grpcv1.CreateAccountParams
+		arg       port.CreateAccountRequest
 		writerID  uuid.UUID
 		writerErr error
 		wantID    uuid.UUID
@@ -28,7 +28,7 @@ func TestCreateUsecase_Create(t *testing.T) {
 	}{
 		{
 			name: "returns created account ID",
-			arg: grpcv1.CreateAccountParams{
+			arg: port.CreateAccountRequest{
 				OwnerID:       &ownerID,
 				Name:          "Cash",
 				Currency:      "USD",
@@ -39,7 +39,7 @@ func TestCreateUsecase_Create(t *testing.T) {
 		},
 		{
 			name: "allows nil owner ID",
-			arg: grpcv1.CreateAccountParams{
+			arg: port.CreateAccountRequest{
 				OwnerID:       nil,
 				Name:          "Cash",
 				Currency:      "USD",
@@ -50,7 +50,7 @@ func TestCreateUsecase_Create(t *testing.T) {
 		},
 		{
 			name: "returns writer error",
-			arg: grpcv1.CreateAccountParams{
+			arg: port.CreateAccountRequest{
 				OwnerID:       &ownerID,
 				Name:          "Cash",
 				Currency:      "USD",

@@ -2,6 +2,7 @@ package ledger
 
 import (
 	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"strings"
@@ -12,7 +13,7 @@ import (
 
 	liberr "github.com/tqtrungse/payment/internal/platform/error"
 	"github.com/tqtrungse/payment/internal/wallet/domain/direction"
-	grpcv1 "github.com/tqtrungse/payment/internal/wallet/endpoint/grpc/v1"
+	"github.com/tqtrungse/payment/internal/wallet/usecase/port"
 )
 
 func TestPostingDirection(t *testing.T) {
@@ -70,9 +71,9 @@ func TestPostingDirection(t *testing.T) {
 }
 
 func TestGetFingerprint(t *testing.T) {
-	baseArg := func() grpcv1.CreateTransactionParams {
-		return grpcv1.CreateTransactionParams{
-			IdempotenceKey:    uuid.MustParse("11111111-1111-1111-1111-111111111111"),
+	baseArg := func() port.CreateTransactionRequest {
+		return port.CreateTransactionRequest{
+			IdempotencyKey:    uuid.MustParse("11111111-1111-1111-1111-111111111111"),
 			SenderAccountID:   uuid.MustParse("22222222-2222-2222-2222-222222222222"),
 			ReceiverAccountID: uuid.MustParse("33333333-3333-3333-3333-333333333333"),
 			Description:       "transfer",
@@ -81,16 +82,30 @@ func TestGetFingerprint(t *testing.T) {
 		}
 	}
 
-	wantSum := func(t *testing.T, arg grpcv1.CreateTransactionParams) [sha256.Size]byte {
+	// wantSum computes the SHA-256 of the documented canonical payload
+	// independently of getFingerprint.
+	wantSum := func(t *testing.T, arg port.CreateTransactionRequest) [sha256.Size]byte {
 		t.Helper()
-		payload, err := json.Marshal(arg)
+		payload, err := json.Marshal(struct {
+			SenderAccountID   uuid.UUID `json:"sender_account_id,omitempty"`
+			ReceiverAccountID uuid.UUID `json:"receiver_account_id,omitempty"`
+			Description       string    `json:"description,omitempty"`
+			Amount            int64     `json:"amount,omitempty"`
+			Currency          string    `json:"currency,omitempty"`
+		}{
+			SenderAccountID:   arg.SenderAccountID,
+			ReceiverAccountID: arg.ReceiverAccountID,
+			Description:       arg.Description,
+			Amount:            arg.Amount,
+			Currency:          arg.Currency,
+		})
 		if err != nil {
 			t.Fatalf("json.Marshal() error = %v", err)
 		}
 		return sha256.Sum256(payload)
 	}
 
-	t.Run("matches sha256 of easyjson payload", func(t *testing.T) {
+	t.Run("matches sha256 of canonical payload", func(t *testing.T) {
 		arg := baseArg()
 		got, err := getFingerprint(&arg)
 		if err != nil {
@@ -101,6 +116,18 @@ func TestGetFingerprint(t *testing.T) {
 		}
 	})
 
+	t.Run("pins the canonical payload encoding", func(t *testing.T) {
+		arg := baseArg()
+		got, err := getFingerprint(&arg)
+		if err != nil {
+			t.Fatalf("getFingerprint() error = %v", err)
+		}
+		const golden = "5d811a6f3aed7ef4fea4e0149e7499840b1d8d4bc29c2764d5e04718830b2324"
+		if hex.EncodeToString(got[:]) != golden {
+			t.Fatalf("getFingerprint() = %x, want %s", got, golden)
+		}
+	})
+
 	t.Run("excludes idempotency key", func(t *testing.T) {
 		arg := baseArg()
 		first, err := getFingerprint(&arg)
@@ -108,20 +135,69 @@ func TestGetFingerprint(t *testing.T) {
 			t.Fatalf("getFingerprint() error = %v", err)
 		}
 
-		arg.IdempotenceKey = uuid.MustParse("44444444-4444-4444-4444-444444444444")
+		arg.IdempotencyKey = uuid.MustParse("44444444-4444-4444-4444-444444444444")
 		second, err := getFingerprint(&arg)
 		if err != nil {
 			t.Fatalf("getFingerprint() error = %v", err)
 		}
 		if first != second {
-			t.Fatalf("getFingerprint() changed with IdempotenceKey: %x != %x", first, second)
+			t.Fatalf("getFingerprint() changed with IdempotencyKey: %x != %x", first, second)
 		}
 	})
 
-	t.Run("hashes payloads larger than one buffer chunk", func(t *testing.T) {
+	t.Run("changes when a request field changes", func(t *testing.T) {
+		base := baseArg()
+		want, err := getFingerprint(&base)
+		if err != nil {
+			t.Fatalf("getFingerprint() error = %v", err)
+		}
+
+		for _, testCase := range []struct {
+			name   string
+			change func(arg *port.CreateTransactionRequest)
+		}{
+			{
+				name: "sender account",
+				change: func(arg *port.CreateTransactionRequest) {
+					arg.SenderAccountID = uuid.MustParse("55555555-5555-5555-5555-555555555555")
+				},
+			},
+			{
+				name: "receiver account",
+				change: func(arg *port.CreateTransactionRequest) {
+					arg.ReceiverAccountID = uuid.MustParse("55555555-5555-5555-5555-555555555555")
+				},
+			},
+			{
+				name:   "description",
+				change: func(arg *port.CreateTransactionRequest) { arg.Description = "other" },
+			},
+			{
+				name:   "amount",
+				change: func(arg *port.CreateTransactionRequest) { arg.Amount = 101 },
+			},
+			{
+				name:   "currency",
+				change: func(arg *port.CreateTransactionRequest) { arg.Currency = "EUR" },
+			},
+		} {
+			t.Run(testCase.name, func(t *testing.T) {
+				arg := baseArg()
+				testCase.change(&arg)
+
+				got, err := getFingerprint(&arg)
+				if err != nil {
+					t.Fatalf("getFingerprint() error = %v", err)
+				}
+				if got == want {
+					t.Fatalf("getFingerprint() did not change when %s changed", testCase.name)
+				}
+			})
+		}
+	})
+
+	t.Run("handles large payloads", func(t *testing.T) {
 		arg := baseArg()
-		// 512 '<' escape to 6 bytes each (\u003c), exceeding the 1024-byte
-		// first easyjson buffer chunk.
 		arg.Description = strings.Repeat("<", 512)
 
 		got, err := getFingerprint(&arg)
@@ -138,7 +214,7 @@ func TestGetFingerprint(t *testing.T) {
 		const iterations = 50
 
 		want := make([][sha256.Size]byte, workers)
-		arg := make([]grpcv1.CreateTransactionParams, workers)
+		arg := make([]port.CreateTransactionRequest, workers)
 		for i := range workers {
 			arg[i] = baseArg()
 			arg[i].Description = strings.Repeat("x", 600) + uuid.NewString()

@@ -3,7 +3,9 @@ package datastore
 import (
 	"context"
 	"database/sql"
+	"errors"
 
+	liberr "github.com/tqtrungse/payment/internal/platform/error"
 	"github.com/tqtrungse/payment/internal/wallet/domain/transaction"
 	"github.com/tqtrungse/payment/internal/wallet/infrastructure/datastore/sqlgen"
 	usecaseledger "github.com/tqtrungse/payment/internal/wallet/usecase/ledger"
@@ -35,6 +37,9 @@ func (p *Querier) GetIdempotencyRecord(ctx context.Context, arg usecaseledger.Ge
 		IdempotencyKey:  arg.IdempotencyKey,
 	})
 	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return usecaseledger.GetIdempotencyRecord{}, liberr.ErrNotFound
+		}
 		return usecaseledger.GetIdempotencyRecord{}, err
 	}
 

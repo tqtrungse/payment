@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/google/uuid"
+	"github.com/tqtrungse/payment/internal/wallet/infrastructure/datastore/transform"
 
 	"github.com/tqtrungse/payment/internal/wallet/domain/account"
 	"github.com/tqtrungse/payment/internal/wallet/infrastructure/datastore/sqlgen"
@@ -11,7 +12,7 @@ import (
 )
 
 func (p *Querier) CreateAccount(ctx context.Context, arg usecaseaccount.CreateAccountParams) (uuid.UUID, error) {
-	normalBalance, err := toEntryDirection(arg.NormalBalance)
+	normalBalance, err := transform.ToEntryDirection(arg.NormalBalance)
 	if err != nil {
 		return uuid.Nil, err
 	}
@@ -30,7 +31,6 @@ func (p *Querier) GetAccountBalance(ctx context.Context, id uuid.UUID) (account.
 	}
 	return account.Balance{
 		Id:       row.ID,
-		Name:     row.Name,
 		Currency: row.Currency,
 		Balance:  row.Balance,
 	}, nil
@@ -49,29 +49,9 @@ func (p *Querier) BatchGetAccounts(ctx context.Context, ids []uuid.UUID) (map[uu
 			OwnerID:       acc.OwnerID,
 			Name:          acc.Name,
 			Currency:      acc.Currency,
-			NormalBalance: toDirectionType(acc.NormalBalance),
+			NormalBalance: transform.ToDirectionType(acc.NormalBalance),
 			CreatedAt:     acc.CreatedAt,
 		}
 	}
 	return result, nil
-}
-
-func (p *Querier) ListAccountsByOwner(ctx context.Context, ownerID uuid.UUID) ([]account.Info, error) {
-	accounts, err := p.queriesFor(ctx).ListAccountsByOwner(ctx, ownerID)
-	if err != nil {
-		return nil, err
-	}
-
-	ret := make([]account.Info, len(accounts))
-	for i, acc := range accounts {
-		ret[i] = account.Info{
-			ID:            acc.ID,
-			OwnerID:       &ownerID,
-			Name:          acc.Name,
-			Currency:      acc.Currency,
-			NormalBalance: toDirectionType(acc.NormalBalance),
-			CreatedAt:     acc.CreatedAt,
-		}
-	}
-	return ret, nil
 }

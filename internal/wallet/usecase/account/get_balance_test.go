@@ -19,7 +19,6 @@ func TestGetAccountBalanceUsecase_Get(t *testing.T) {
 	id := uuid.MustParse("11111111-1111-1111-1111-111111111111")
 	balanceResponse := account.Balance{
 		Id:       id,
-		Name:     "Cash",
 		Currency: "USD",
 		Balance:  650,
 	}

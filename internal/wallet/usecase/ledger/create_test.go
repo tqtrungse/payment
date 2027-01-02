@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"context"
 	"crypto/sha256"
-	"database/sql"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -15,20 +14,19 @@ import (
 	"github.com/google/uuid"
 	"go.uber.org/mock/gomock"
 
-	libsql "github.com/tqtrungse/payment/internal/platform/database/sql"
-	libsqlmocks "github.com/tqtrungse/payment/internal/platform/database/sql/mocks"
 	liberr "github.com/tqtrungse/payment/internal/platform/error"
 	"github.com/tqtrungse/payment/internal/wallet/domain/account"
 	"github.com/tqtrungse/payment/internal/wallet/domain/direction"
 	"github.com/tqtrungse/payment/internal/wallet/domain/transaction"
-	grpcv1 "github.com/tqtrungse/payment/internal/wallet/endpoint/grpc/v1"
 	"github.com/tqtrungse/payment/internal/wallet/usecase/ledger"
 	"github.com/tqtrungse/payment/internal/wallet/usecase/ledger/mocks"
+	"github.com/tqtrungse/payment/internal/wallet/usecase/port"
 )
 
+type txCtxKey struct{}
+
 type fixture struct {
-	db        *sql.DB
-	arg       grpcv1.CreateTransactionParams
+	arg       port.CreateTransactionRequest
 	sender    account.Info
 	receiver  account.Info
 	accounts  map[uuid.UUID]account.Info
@@ -40,15 +38,12 @@ type fixture struct {
 func newFixture(t *testing.T) fixture {
 	t.Helper()
 
-	db := sql.OpenDB(libsqlmocks.Connector{})
-	t.Cleanup(func() { _ = db.Close() })
-
 	senderID := uuid.MustParse("11111111-1111-1111-1111-111111111111")
 	receiverID := uuid.MustParse("22222222-2222-2222-2222-222222222222")
-	idempotenceKey := uuid.MustParse("33333333-3333-3333-3333-333333333333")
+	idempotencyKey := uuid.MustParse("33333333-3333-3333-3333-333333333333")
 
-	arg := grpcv1.CreateTransactionParams{
-		IdempotenceKey:    idempotenceKey,
+	arg := port.CreateTransactionRequest{
+		IdempotencyKey:    idempotencyKey,
 		SenderAccountID:   senderID,
 		ReceiverAccountID: receiverID,
 		Description:       "transfer",
@@ -70,7 +65,6 @@ func newFixture(t *testing.T) fixture {
 	}
 
 	return fixture{
-		db:        db,
 		arg:       arg,
 		sender:    sender,
 		receiver:  receiver,
@@ -82,11 +76,24 @@ func newFixture(t *testing.T) fixture {
 }
 
 // expectedFingerprint computes the fingerprint independently of getFingerprint
-// using the generated MarshalJSON, which shares the encoder with MarshalEasyJSON.
-func expectedFingerprint(t *testing.T, arg grpcv1.CreateTransactionParams) []byte {
+// from the documented canonical payload. It must not include the idempotency
+// key.
+func expectedFingerprint(t *testing.T, arg port.CreateTransactionRequest) []byte {
 	t.Helper()
 
-	payload, err := json.Marshal(arg)
+	payload, err := json.Marshal(struct {
+		SenderAccountID   uuid.UUID `json:"sender_account_id,omitempty"`
+		ReceiverAccountID uuid.UUID `json:"receiver_account_id,omitempty"`
+		Description       string    `json:"description,omitempty"`
+		Amount            int64     `json:"amount,omitempty"`
+		Currency          string    `json:"currency,omitempty"`
+	}{
+		SenderAccountID:   arg.SenderAccountID,
+		ReceiverAccountID: arg.ReceiverAccountID,
+		Description:       arg.Description,
+		Amount:            arg.Amount,
+		Currency:          arg.Currency,
+	})
 	if err != nil {
 		t.Fatalf("json.Marshal() error = %v", err)
 	}
@@ -95,12 +102,13 @@ func expectedFingerprint(t *testing.T, arg grpcv1.CreateTransactionParams) []byt
 }
 
 type usecaseMocks struct {
+	txManager   *mocks.MockTxManager
 	tranWriter  *mocks.MockTransactionWriter
 	entryWriter *mocks.MockEntryWriter
 	accReader   *mocks.MockAccountReader
 	idemWriter  *mocks.MockIdempotencyRecordWriter
 	idemReader  *mocks.MockIdempotencyRecordReader
-	usecase     *ledger.CreateTransactionUsecase
+	usecase     port.TransactionCreator
 }
 
 func newUsecaseMocks(t *testing.T, fx fixture) usecaseMocks {
@@ -110,14 +118,24 @@ func newUsecaseMocks(t *testing.T, fx fixture) usecaseMocks {
 	t.Cleanup(ctrl.Finish)
 
 	m := usecaseMocks{
+		txManager:   mocks.NewMockTxManager(ctrl),
 		tranWriter:  mocks.NewMockTransactionWriter(ctrl),
 		entryWriter: mocks.NewMockEntryWriter(ctrl),
 		accReader:   mocks.NewMockAccountReader(ctrl),
 		idemWriter:  mocks.NewMockIdempotencyRecordWriter(ctrl),
 		idemReader:  mocks.NewMockIdempotencyRecordReader(ctrl),
 	}
+	// The fake transaction manager runs fn with a marked transaction context.
+	m.txManager.
+		EXPECT().
+		Transaction(gomock.Any(), gomock.Any()).
+		DoAndReturn(func(ctx context.Context, fn func(context.Context) error) error {
+			return fn(context.WithValue(ctx, txCtxKey{}, true))
+		}).
+		AnyTimes()
+
 	m.usecase = ledger.NewCreateTransactionUsecase(
-		fx.db,
+		m.txManager,
 		m.tranWriter,
 		m.entryWriter,
 		m.accReader,
@@ -140,14 +158,14 @@ func expectCreateIdempotencyRecord(
 		EXPECT().
 		CreateIdempotencyRecord(gomock.Any(), gomock.Any()).
 		DoAndReturn(func(ctx context.Context, got ledger.CreateIdempotencyRecordParams) (bool, error) {
-			if _, ok := libsql.TxFromContext(ctx); !ok {
-				t.Errorf("CreateIdempotencyRecord() called outside a transaction context")
+			if ctx.Value(txCtxKey{}) != true {
+				t.Errorf("CreateIdempotencyRecord() called without the transaction context")
 			}
 			if got.SenderAccountID != fx.arg.SenderAccountID {
 				t.Errorf("CreateIdempotencyRecord() SenderAccountID = %v, want %v", got.SenderAccountID, fx.arg.SenderAccountID)
 			}
-			if got.IdempotencyKey != fx.arg.IdempotenceKey {
-				t.Errorf("CreateIdempotencyRecord() IdempotencyKey = %v, want %v", got.IdempotencyKey, fx.arg.IdempotenceKey)
+			if got.IdempotencyKey != fx.arg.IdempotencyKey {
+				t.Errorf("CreateIdempotencyRecord() IdempotencyKey = %v, want %v", got.IdempotencyKey, fx.arg.IdempotencyKey)
 			}
 			if !bytes.Equal(got.Fingerprint, fx.wantFp) {
 				t.Errorf("CreateIdempotencyRecord() Fingerprint = %x, want %x", got.Fingerprint, fx.wantFp)
@@ -169,7 +187,7 @@ func expectGetIdempotencyRecord(
 		EXPECT().
 		GetIdempotencyRecord(gomock.Any(), ledger.GetIdempotencyRecordParams{
 			SenderAccountID: fx.arg.SenderAccountID,
-			IdempotencyKey:  fx.arg.IdempotenceKey,
+			IdempotencyKey:  fx.arg.IdempotencyKey,
 		}).
 		Return(record, err)
 }
@@ -188,7 +206,7 @@ func expectCreateTransaction(t *testing.T, m usecaseMocks, fx fixture, tranID tr
 
 	m.tranWriter.
 		EXPECT().
-		CreateTransaction(gomock.Any(), ledger.CreateTransactionParams{
+		CreateTransaction(gomock.Any(), ledger.CreateTransactionRecordParams{
 			Description: fx.arg.Description,
 		}).
 		Return(tranID, createdAt, err)
@@ -231,7 +249,7 @@ func expectCompleteIdempotencyRecord(t *testing.T, m usecaseMocks, fx fixture, e
 		EXPECT().
 		CompleteIdempotencyRecord(gomock.Any(), ledger.CompleteIdempotencyRecordParams{
 			SenderAccountID: fx.arg.SenderAccountID,
-			IdempotencyKey:  fx.arg.IdempotenceKey,
+			IdempotencyKey:  fx.arg.IdempotencyKey,
 			TransactionID:   fx.tranID,
 		}).
 		Return(err)
@@ -282,12 +300,12 @@ func TestCreateTransactionUsecase_Create(t *testing.T) {
 		m := newUsecaseMocks(t, fx)
 
 		replay := fx
-		replay.arg.IdempotenceKey = uuid.MustParse("44444444-4444-4444-4444-444444444444")
+		replay.arg.IdempotencyKey = uuid.MustParse("44444444-4444-4444-4444-444444444444")
 		// Expected fingerprint is computed from params with json:"-" on
-		// IdempotenceKey, so a different key must not change the fingerprint.
+		// IdempotencyKey, so a different key must not change the fingerprint.
 		replay.wantFp = expectedFingerprint(t, replay.arg)
 		if !bytes.Equal(replay.wantFp, fx.wantFp) {
-			t.Fatalf("test setup: fingerprint must not depend on IdempotenceKey")
+			t.Fatalf("test setup: fingerprint must not depend on IdempotencyKey")
 		}
 
 		storedID := transaction.ID(99)
@@ -306,10 +324,10 @@ func TestCreateTransactionUsecase_Create(t *testing.T) {
 		}
 	})
 
-	t.Run("hashes payloads larger than one easyjson buffer chunk", func(t *testing.T) {
+	t.Run("hashes large payloads", func(t *testing.T) {
 		fx := newFixture(t)
-		// 512 '<' characters escape to 6 bytes each (\u003c), producing a JSON
-		// payload well over 1024 bytes and forcing easyjson to grow its buffer.
+		// 512 '<' characters escape to 6 bytes each (\u003c), producing a large
+		// JSON payload with escape sequences.
 		fx.arg.Description = strings.Repeat("<", 512)
 		fx.wantFp = expectedFingerprint(t, fx.arg)
 		m := newUsecaseMocks(t, fx)
@@ -370,16 +388,16 @@ func TestCreateTransactionUsecase_Create_IdempotencyErrors(t *testing.T) {
 			wantErr:   liberr.ErrTransactionProcess,
 		},
 		{
-			name:      "maps sql.ErrNoRows to expired transaction",
+			name:      "maps ErrNotFound to expired transaction",
 			created:   false,
-			getErr:    sql.ErrNoRows,
+			getErr:    liberr.ErrNotFound,
 			expectGet: true,
 			wantErr:   liberr.ErrTransactionExpired,
 		},
 		{
-			name:      "maps wrapped sql.ErrNoRows to expired transaction",
+			name:      "maps wrapped ErrNotFound to expired transaction",
 			created:   false,
-			getErr:    fmt.Errorf("get idempotency record: %w", sql.ErrNoRows),
+			getErr:    fmt.Errorf("get idempotency record: %w", liberr.ErrNotFound),
 			expectGet: true,
 			wantErr:   liberr.ErrTransactionExpired,
 		},

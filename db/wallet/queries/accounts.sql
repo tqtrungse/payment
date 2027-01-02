@@ -8,18 +8,11 @@ SELECT id, owner_id, name, currency, normal_balance, created_at
 FROM accounts
 WHERE id = ANY (@ids::UUID[]);
 
--- name: ListAccountsByOwner :many
-SELECT id, name, currency, normal_balance, created_at
-FROM accounts
-WHERE owner_id = @owner_id::UUID
-ORDER BY created_at;
-
 -- name: GetAccountBalance :one
 WITH cutoff AS MATERIALIZED (
     SELECT date_trunc('month', clock_timestamp() AT TIME ZONE 'UTC') + INTERVAL '1 month' AS next_month_start_utc
 )
 SELECT a.id,
-       a.name,
        a.currency,
        (coalesce(b.balance, 0) + coalesce(sum(CASE WHEN e.direction = a.normal_balance THEN e.amount ELSE -e.amount END), 0))::BIGINT AS balance
 FROM accounts a

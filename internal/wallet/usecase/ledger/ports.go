@@ -42,12 +42,12 @@ type IdempotencyRecordReader interface {
 	GetIdempotencyRecord(txCtx context.Context, params GetIdempotencyRecordParams) (GetIdempotencyRecord, error)
 }
 
-type CreateTransactionParams struct {
+type CreateTransactionRecordParams struct {
 	Description string
 }
 
 type TransactionWriter interface {
-	CreateTransaction(txCtx context.Context, params CreateTransactionParams) (transaction.ID, time.Time, error)
+	CreateTransaction(txCtx context.Context, params CreateTransactionRecordParams) (transaction.ID, time.Time, error)
 }
 
 type CreateEntryParams struct {
@@ -60,9 +60,15 @@ type CreateEntryParams struct {
 }
 
 type EntryWriter interface {
-	CreateEntry(txCtx context.Context, params CreateEntryParams) (transaction.EntryID, error)
+	CreateEntry(txCtx context.Context, arg CreateEntryParams) (transaction.EntryID, error)
 }
 
 type AccountReader interface {
 	BatchGetAccounts(txCtx context.Context, ids []uuid.UUID) (map[uuid.UUID]account.Info, error)
+}
+
+// TxManager runs fn inside one database transaction. The context given to fn
+// carries the transaction and must be passed to every query that belongs to it.
+type TxManager interface {
+	Transaction(ctx context.Context, fn func(txCtx context.Context) error) error
 }

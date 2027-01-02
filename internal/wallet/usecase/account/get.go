@@ -2,35 +2,33 @@ package account
 
 import (
 	"context"
-	"database/sql"
-	"errors"
 
 	"github.com/google/uuid"
 
 	liberror "github.com/tqtrungse/payment/internal/platform/error"
 	"github.com/tqtrungse/payment/internal/wallet/domain/account"
+	"github.com/tqtrungse/payment/internal/wallet/usecase/port"
 )
 
-type GetUsecase struct {
+type getUsecase struct {
 	accReader AccReader
 }
 
-func NewGetUsecase(accReader AccReader) *GetUsecase {
-	return &GetUsecase{
+func NewGetUsecase(accReader AccReader) port.AccountGetter {
+	return &getUsecase{
 		accReader: accReader,
 	}
 }
 
-func (p *GetUsecase) Get(ctx context.Context, id uuid.UUID) (account.Info, error) {
+func (p *getUsecase) Get(ctx context.Context, id uuid.UUID) (account.Info, error) {
 	accounts, err := p.accReader.BatchGetAccounts(ctx, []uuid.UUID{id})
-	if err == nil {
-		if acc, ok := accounts[id]; ok {
-			return acc, nil
-		}
+	if err != nil {
+		return account.Info{}, err
+	}
+
+	acc, ok := accounts[id]
+	if !ok {
 		return account.Info{}, liberror.ErrNotFound
 	}
-	if errors.Is(err, sql.ErrNoRows) {
-		err = liberror.ErrNotFound
-	}
-	return account.Info{}, err
+	return acc, nil
 }

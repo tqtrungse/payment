@@ -44,18 +44,18 @@ func (m *MockAccWriter) EXPECT() *MockAccWriterMockRecorder {
 }
 
 // CreateAccount mocks base method.
-func (m *MockAccWriter) CreateAccount(ctx context.Context, arg account0.CreateAccountParams) (uuid.UUID, error) {
+func (m *MockAccWriter) CreateAccount(txCtx context.Context, arg account0.CreateAccountParams) (uuid.UUID, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "CreateAccount", ctx, arg)
+	ret := m.ctrl.Call(m, "CreateAccount", txCtx, arg)
 	ret0, _ := ret[0].(uuid.UUID)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // CreateAccount indicates an expected call of CreateAccount.
-func (mr *MockAccWriterMockRecorder) CreateAccount(ctx, arg any) *gomock.Call {
+func (mr *MockAccWriterMockRecorder) CreateAccount(txCtx, arg any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CreateAccount", reflect.TypeOf((*MockAccWriter)(nil).CreateAccount), ctx, arg)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CreateAccount", reflect.TypeOf((*MockAccWriter)(nil).CreateAccount), txCtx, arg)
 }
 
 // MockAccReader is a mock of AccReader interface.
@@ -83,46 +83,31 @@ func (m *MockAccReader) EXPECT() *MockAccReaderMockRecorder {
 }
 
 // BatchGetAccounts mocks base method.
-func (m *MockAccReader) BatchGetAccounts(ctx context.Context, ids []uuid.UUID) (map[uuid.UUID]account.Info, error) {
+func (m *MockAccReader) BatchGetAccounts(txCtx context.Context, ids []uuid.UUID) (map[uuid.UUID]account.Info, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "BatchGetAccounts", ctx, ids)
+	ret := m.ctrl.Call(m, "BatchGetAccounts", txCtx, ids)
 	ret0, _ := ret[0].(map[uuid.UUID]account.Info)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // BatchGetAccounts indicates an expected call of BatchGetAccounts.
-func (mr *MockAccReaderMockRecorder) BatchGetAccounts(ctx, ids any) *gomock.Call {
+func (mr *MockAccReaderMockRecorder) BatchGetAccounts(txCtx, ids any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "BatchGetAccounts", reflect.TypeOf((*MockAccReader)(nil).BatchGetAccounts), ctx, ids)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "BatchGetAccounts", reflect.TypeOf((*MockAccReader)(nil).BatchGetAccounts), txCtx, ids)
 }
 
 // GetAccountBalance mocks base method.
-func (m *MockAccReader) GetAccountBalance(ctx context.Context, id uuid.UUID) (account.Balance, error) {
+func (m *MockAccReader) GetAccountBalance(txCtx context.Context, id uuid.UUID) (account.Balance, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "GetAccountBalance", ctx, id)
+	ret := m.ctrl.Call(m, "GetAccountBalance", txCtx, id)
 	ret0, _ := ret[0].(account.Balance)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // GetAccountBalance indicates an expected call of GetAccountBalance.
-func (mr *MockAccReaderMockRecorder) GetAccountBalance(ctx, id any) *gomock.Call {
+func (mr *MockAccReaderMockRecorder) GetAccountBalance(txCtx, id any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetAccountBalance", reflect.TypeOf((*MockAccReader)(nil).GetAccountBalance), ctx, id)
-}
-
-// ListAccountsByOwner mocks base method.
-func (m *MockAccReader) ListAccountsByOwner(ctx context.Context, ownerID uuid.UUID) ([]account.Info, error) {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "ListAccountsByOwner", ctx, ownerID)
-	ret0, _ := ret[0].([]account.Info)
-	ret1, _ := ret[1].(error)
-	return ret0, ret1
-}
-
-// ListAccountsByOwner indicates an expected call of ListAccountsByOwner.
-func (mr *MockAccReaderMockRecorder) ListAccountsByOwner(ctx, ownerID any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListAccountsByOwner", reflect.TypeOf((*MockAccReader)(nil).ListAccountsByOwner), ctx, ownerID)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetAccountBalance", reflect.TypeOf((*MockAccReader)(nil).GetAccountBalance), txCtx, id)
 }

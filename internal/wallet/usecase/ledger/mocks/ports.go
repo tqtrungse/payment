@@ -46,32 +46,32 @@ func (m *MockIdempotencyRecordWriter) EXPECT() *MockIdempotencyRecordWriterMockR
 }
 
 // CompleteIdempotencyRecord mocks base method.
-func (m *MockIdempotencyRecordWriter) CompleteIdempotencyRecord(ctx context.Context, params ledger.CompleteIdempotencyRecordParams) error {
+func (m *MockIdempotencyRecordWriter) CompleteIdempotencyRecord(txCtx context.Context, params ledger.CompleteIdempotencyRecordParams) error {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "CompleteIdempotencyRecord", ctx, params)
+	ret := m.ctrl.Call(m, "CompleteIdempotencyRecord", txCtx, params)
 	ret0, _ := ret[0].(error)
 	return ret0
 }
 
 // CompleteIdempotencyRecord indicates an expected call of CompleteIdempotencyRecord.
-func (mr *MockIdempotencyRecordWriterMockRecorder) CompleteIdempotencyRecord(ctx, params any) *gomock.Call {
+func (mr *MockIdempotencyRecordWriterMockRecorder) CompleteIdempotencyRecord(txCtx, params any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CompleteIdempotencyRecord", reflect.TypeOf((*MockIdempotencyRecordWriter)(nil).CompleteIdempotencyRecord), ctx, params)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CompleteIdempotencyRecord", reflect.TypeOf((*MockIdempotencyRecordWriter)(nil).CompleteIdempotencyRecord), txCtx, params)
 }
 
 // CreateIdempotencyRecord mocks base method.
-func (m *MockIdempotencyRecordWriter) CreateIdempotencyRecord(ctx context.Context, params ledger.CreateIdempotencyRecordParams) (bool, error) {
+func (m *MockIdempotencyRecordWriter) CreateIdempotencyRecord(txCtx context.Context, params ledger.CreateIdempotencyRecordParams) (bool, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "CreateIdempotencyRecord", ctx, params)
+	ret := m.ctrl.Call(m, "CreateIdempotencyRecord", txCtx, params)
 	ret0, _ := ret[0].(bool)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // CreateIdempotencyRecord indicates an expected call of CreateIdempotencyRecord.
-func (mr *MockIdempotencyRecordWriterMockRecorder) CreateIdempotencyRecord(ctx, params any) *gomock.Call {
+func (mr *MockIdempotencyRecordWriterMockRecorder) CreateIdempotencyRecord(txCtx, params any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CreateIdempotencyRecord", reflect.TypeOf((*MockIdempotencyRecordWriter)(nil).CreateIdempotencyRecord), ctx, params)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CreateIdempotencyRecord", reflect.TypeOf((*MockIdempotencyRecordWriter)(nil).CreateIdempotencyRecord), txCtx, params)
 }
 
 // MockIdempotencyRecordReader is a mock of IdempotencyRecordReader interface.
@@ -99,18 +99,18 @@ func (m *MockIdempotencyRecordReader) EXPECT() *MockIdempotencyRecordReaderMockR
 }
 
 // GetIdempotencyRecord mocks base method.
-func (m *MockIdempotencyRecordReader) GetIdempotencyRecord(ctx context.Context, params ledger.GetIdempotencyRecordParams) (ledger.GetIdempotencyRecord, error) {
+func (m *MockIdempotencyRecordReader) GetIdempotencyRecord(txCtx context.Context, params ledger.GetIdempotencyRecordParams) (ledger.GetIdempotencyRecord, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "GetIdempotencyRecord", ctx, params)
+	ret := m.ctrl.Call(m, "GetIdempotencyRecord", txCtx, params)
 	ret0, _ := ret[0].(ledger.GetIdempotencyRecord)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // GetIdempotencyRecord indicates an expected call of GetIdempotencyRecord.
-func (mr *MockIdempotencyRecordReaderMockRecorder) GetIdempotencyRecord(ctx, params any) *gomock.Call {
+func (mr *MockIdempotencyRecordReaderMockRecorder) GetIdempotencyRecord(txCtx, params any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetIdempotencyRecord", reflect.TypeOf((*MockIdempotencyRecordReader)(nil).GetIdempotencyRecord), ctx, params)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetIdempotencyRecord", reflect.TypeOf((*MockIdempotencyRecordReader)(nil).GetIdempotencyRecord), txCtx, params)
 }
 
 // MockTransactionWriter is a mock of TransactionWriter interface.
@@ -138,9 +138,9 @@ func (m *MockTransactionWriter) EXPECT() *MockTransactionWriterMockRecorder {
 }
 
 // CreateTransaction mocks base method.
-func (m *MockTransactionWriter) CreateTransaction(ctx context.Context, params ledger.CreateTransactionParams) (transaction.ID, time.Time, error) {
+func (m *MockTransactionWriter) CreateTransaction(txCtx context.Context, params ledger.CreateTransactionRecordParams) (transaction.ID, time.Time, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "CreateTransaction", ctx, params)
+	ret := m.ctrl.Call(m, "CreateTransaction", txCtx, params)
 	ret0, _ := ret[0].(transaction.ID)
 	ret1, _ := ret[1].(time.Time)
 	ret2, _ := ret[2].(error)
@@ -148,9 +148,9 @@ func (m *MockTransactionWriter) CreateTransaction(ctx context.Context, params le
 }
 
 // CreateTransaction indicates an expected call of CreateTransaction.
-func (mr *MockTransactionWriterMockRecorder) CreateTransaction(ctx, params any) *gomock.Call {
+func (mr *MockTransactionWriterMockRecorder) CreateTransaction(txCtx, params any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CreateTransaction", reflect.TypeOf((*MockTransactionWriter)(nil).CreateTransaction), ctx, params)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CreateTransaction", reflect.TypeOf((*MockTransactionWriter)(nil).CreateTransaction), txCtx, params)
 }
 
 // MockEntryWriter is a mock of EntryWriter interface.
@@ -178,18 +178,18 @@ func (m *MockEntryWriter) EXPECT() *MockEntryWriterMockRecorder {
 }
 
 // CreateEntry mocks base method.
-func (m *MockEntryWriter) CreateEntry(ctx context.Context, params ledger.CreateEntryParams) (transaction.EntryID, error) {
+func (m *MockEntryWriter) CreateEntry(txCtx context.Context, params ledger.CreateEntryParams) (transaction.EntryID, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "CreateEntry", ctx, params)
+	ret := m.ctrl.Call(m, "CreateEntry", txCtx, params)
 	ret0, _ := ret[0].(transaction.EntryID)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // CreateEntry indicates an expected call of CreateEntry.
-func (mr *MockEntryWriterMockRecorder) CreateEntry(ctx, params any) *gomock.Call {
+func (mr *MockEntryWriterMockRecorder) CreateEntry(txCtx, params any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CreateEntry", reflect.TypeOf((*MockEntryWriter)(nil).CreateEntry), ctx, params)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CreateEntry", reflect.TypeOf((*MockEntryWriter)(nil).CreateEntry), txCtx, params)
 }
 
 // MockAccountReader is a mock of AccountReader interface.
@@ -217,16 +217,54 @@ func (m *MockAccountReader) EXPECT() *MockAccountReaderMockRecorder {
 }
 
 // BatchGetAccounts mocks base method.
-func (m *MockAccountReader) BatchGetAccounts(ctx context.Context, ids []uuid.UUID) (map[uuid.UUID]account.Info, error) {
+func (m *MockAccountReader) BatchGetAccounts(txCtx context.Context, ids []uuid.UUID) (map[uuid.UUID]account.Info, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "BatchGetAccounts", ctx, ids)
+	ret := m.ctrl.Call(m, "BatchGetAccounts", txCtx, ids)
 	ret0, _ := ret[0].(map[uuid.UUID]account.Info)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // BatchGetAccounts indicates an expected call of BatchGetAccounts.
-func (mr *MockAccountReaderMockRecorder) BatchGetAccounts(ctx, ids any) *gomock.Call {
+func (mr *MockAccountReaderMockRecorder) BatchGetAccounts(txCtx, ids any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "BatchGetAccounts", reflect.TypeOf((*MockAccountReader)(nil).BatchGetAccounts), ctx, ids)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "BatchGetAccounts", reflect.TypeOf((*MockAccountReader)(nil).BatchGetAccounts), txCtx, ids)
+}
+
+// MockTxManager is a mock of TxManager interface.
+type MockTxManager struct {
+	ctrl     *gomock.Controller
+	recorder *MockTxManagerMockRecorder
+	isgomock struct{}
+}
+
+// MockTxManagerMockRecorder is the mock recorder for MockTxManager.
+type MockTxManagerMockRecorder struct {
+	mock *MockTxManager
+}
+
+// NewMockTxManager creates a new mock instance.
+func NewMockTxManager(ctrl *gomock.Controller) *MockTxManager {
+	mock := &MockTxManager{ctrl: ctrl}
+	mock.recorder = &MockTxManagerMockRecorder{mock}
+	return mock
+}
+
+// EXPECT returns an object that allows the caller to indicate expected use.
+func (m *MockTxManager) EXPECT() *MockTxManagerMockRecorder {
+	return m.recorder
+}
+
+// Transaction mocks base method.
+func (m *MockTxManager) Transaction(ctx context.Context, fn func(context.Context) error) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Transaction", ctx, fn)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// Transaction indicates an expected call of Transaction.
+func (mr *MockTxManagerMockRecorder) Transaction(ctx, fn any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Transaction", reflect.TypeOf((*MockTxManager)(nil).Transaction), ctx, fn)
 }

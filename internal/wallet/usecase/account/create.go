@@ -4,24 +4,20 @@ import (
 	"context"
 
 	"github.com/google/uuid"
-	grpcv1 "github.com/tqtrungse/payment/internal/wallet/endpoint/grpc/v1"
+
+	"github.com/tqtrungse/payment/internal/wallet/usecase/port"
 )
 
-type CreateUsecase struct {
+type createUsecase struct {
 	accWriter AccWriter
 }
 
-func NewCreateUsecase(accWriter AccWriter) *CreateUsecase {
-	return &CreateUsecase{
+func NewCreateUsecase(accWriter AccWriter) port.AccountCreator {
+	return &createUsecase{
 		accWriter: accWriter,
 	}
 }
 
-func (p *CreateUsecase) Create(ctx context.Context, arg grpcv1.CreateAccountParams) (uuid.UUID, error) {
-	return p.accWriter.CreateAccount(ctx, CreateAccountParams{
-		OwnerID:       arg.OwnerID,
-		Name:          arg.Name,
-		Currency:      arg.Currency,
-		NormalBalance: arg.NormalBalance,
-	})
+func (p *createUsecase) Create(ctx context.Context, req port.CreateAccountRequest) (uuid.UUID, error) {
+	return p.accWriter.CreateAccount(ctx, req)
 }

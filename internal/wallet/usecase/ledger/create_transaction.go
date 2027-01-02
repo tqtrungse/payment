@@ -3,25 +3,21 @@ package ledger
 import (
 	"bytes"
 	"context"
-	"crypto/sha256"
-	"database/sql"
 	"errors"
 	"fmt"
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/mailru/easyjson/jwriter"
 
-	libsql "github.com/tqtrungse/payment/internal/platform/database/sql"
 	liberr "github.com/tqtrungse/payment/internal/platform/error"
 	"github.com/tqtrungse/payment/internal/wallet/domain/account"
 	"github.com/tqtrungse/payment/internal/wallet/domain/direction"
 	"github.com/tqtrungse/payment/internal/wallet/domain/transaction"
-	grpcv1 "github.com/tqtrungse/payment/internal/wallet/endpoint/grpc/v1"
+	"github.com/tqtrungse/payment/internal/wallet/usecase/port"
 )
 
-type CreateTransactionUsecase struct {
-	db                *sql.DB
+type createTransactionUsecase struct {
+	txManager         TxManager
 	tranWriter        TransactionWriter
 	entryWriter       EntryWriter
 	accReader         AccountReader
@@ -30,15 +26,15 @@ type CreateTransactionUsecase struct {
 }
 
 func NewCreateTransactionUsecase(
-	db *sql.DB,
+	txManager TxManager,
 	tranWriter TransactionWriter,
 	entryWriter EntryWriter,
 	accReader AccountReader,
 	idempotencyWriter IdempotencyRecordWriter,
 	idempotencyReader IdempotencyRecordReader,
-) *CreateTransactionUsecase {
-	return &CreateTransactionUsecase{
-		db:                db,
+) port.TransactionCreator {
+	return &createTransactionUsecase{
+		txManager:         txManager,
 		tranWriter:        tranWriter,
 		entryWriter:       entryWriter,
 		accReader:         accReader,
@@ -47,34 +43,34 @@ func NewCreateTransactionUsecase(
 	}
 }
 
-func (p *CreateTransactionUsecase) Create(ctx context.Context, arg grpcv1.CreateTransactionParams) (transaction.ID, error) {
-	fingerprint, err := getFingerprint(&arg)
+func (p *createTransactionUsecase) Create(ctx context.Context, req port.CreateTransactionRequest) (transaction.ID, error) {
+	fingerprint, err := getFingerprint(&req)
 	if err != nil {
 		return 0, err
 	}
 
-	transactionID, err := p.create(ctx, &arg, fingerprint[:])
+	transactionID, err := p.create(ctx, &req, fingerprint[:])
 	if err == nil {
 		return transactionID, nil
 	}
 	if errors.Is(err, liberr.ErrDuplicateKey) {
-		return p.create(ctx, &arg, fingerprint[:])
+		return p.create(ctx, &req, fingerprint[:])
 	}
 	return 0, err
 }
 
-func (p *CreateTransactionUsecase) create(
+func (p *createTransactionUsecase) create(
 	ctx context.Context,
-	arg *grpcv1.CreateTransactionParams,
+	req *port.CreateTransactionRequest,
 	fingerprint []byte,
 ) (transaction.ID, error) {
 	var transactionID transaction.ID
 	var createdAt time.Time
 
-	err := libsql.Transaction(ctx, p.db, func(txCtx context.Context) error {
+	err := p.txManager.Transaction(ctx, func(txCtx context.Context) error {
 		created, err := p.idempotencyWriter.CreateIdempotencyRecord(txCtx, CreateIdempotencyRecordParams{
-			SenderAccountID: arg.SenderAccountID,
-			IdempotencyKey:  arg.IdempotenceKey,
+			SenderAccountID: req.SenderAccountID,
+			IdempotencyKey:  req.IdempotencyKey,
 			Fingerprint:     fingerprint,
 		})
 		if err != nil {
@@ -83,11 +79,11 @@ func (p *CreateTransactionUsecase) create(
 
 		if !created {
 			idempotence, getErr := p.idempotencyReader.GetIdempotencyRecord(txCtx, GetIdempotencyRecordParams{
-				SenderAccountID: arg.SenderAccountID,
-				IdempotencyKey:  arg.IdempotenceKey,
+				SenderAccountID: req.SenderAccountID,
+				IdempotencyKey:  req.IdempotencyKey,
 			})
 			if getErr != nil {
-				if errors.Is(getErr, sql.ErrNoRows) {
+				if errors.Is(getErr, liberr.ErrNotFound) {
 					return liberr.ErrTransactionExpired // cron job deleted expired transactions
 				}
 				return getErr
@@ -102,7 +98,7 @@ func (p *CreateTransactionUsecase) create(
 			return nil
 		}
 
-		senderAccount, receiverAccount, err := p.getAccounts(txCtx, arg.SenderAccountID, arg.ReceiverAccountID)
+		senderAccount, receiverAccount, err := p.getAccounts(txCtx, req.SenderAccountID, req.ReceiverAccountID)
 		if err != nil {
 			return err
 		}
@@ -117,8 +113,8 @@ func (p *CreateTransactionUsecase) create(
 			return err
 		}
 
-		transactionID, createdAt, err = p.tranWriter.CreateTransaction(txCtx, CreateTransactionParams{
-			Description: arg.Description,
+		transactionID, createdAt, err = p.tranWriter.CreateTransaction(txCtx, CreateTransactionRecordParams{
+			Description: req.Description,
 		})
 		if err != nil {
 			return err
@@ -126,22 +122,22 @@ func (p *CreateTransactionUsecase) create(
 
 		entry1 := CreateEntryParams{
 			TransactionID: transactionID,
-			AccountID:     arg.SenderAccountID,
+			AccountID:     req.SenderAccountID,
 			Direction:     senderDirection,
-			Amount:        arg.Amount,
-			Currency:      arg.Currency,
+			Amount:        req.Amount,
+			Currency:      req.Currency,
 			CreatedAt:     createdAt,
 		}
 
 		entry2 := CreateEntryParams{
 			TransactionID: transactionID,
-			AccountID:     arg.ReceiverAccountID,
+			AccountID:     req.ReceiverAccountID,
 			Direction:     receiverDirection,
-			Amount:        arg.Amount,
-			Currency:      arg.Currency,
+			Amount:        req.Amount,
+			Currency:      req.Currency,
 			CreatedAt:     createdAt,
 		}
-		if bytes.Compare(arg.SenderAccountID[:], arg.ReceiverAccountID[:]) > 0 {
+		if bytes.Compare(req.SenderAccountID[:], req.ReceiverAccountID[:]) > 0 {
 			entry1, entry2 = entry2, entry1
 		}
 
@@ -154,8 +150,8 @@ func (p *CreateTransactionUsecase) create(
 		}
 
 		if err = p.idempotencyWriter.CompleteIdempotencyRecord(txCtx, CompleteIdempotencyRecordParams{
-			SenderAccountID: arg.SenderAccountID,
-			IdempotencyKey:  arg.IdempotenceKey,
+			SenderAccountID: req.SenderAccountID,
+			IdempotencyKey:  req.IdempotencyKey,
 			TransactionID:   transactionID,
 		}); err != nil {
 			return err
@@ -165,7 +161,7 @@ func (p *CreateTransactionUsecase) create(
 	return transactionID, err
 }
 
-func (p *CreateTransactionUsecase) getAccounts(txCtx context.Context, senderAccountID, receiverAccountID uuid.UUID) (account.Info, account.Info, error) {
+func (p *createTransactionUsecase) getAccounts(txCtx context.Context, senderAccountID, receiverAccountID uuid.UUID) (account.Info, account.Info, error) {
 	accounts, err := p.accReader.BatchGetAccounts(txCtx, []uuid.UUID{senderAccountID, receiverAccountID})
 	if err != nil {
 		return account.Info{}, account.Info{}, err
@@ -200,24 +196,4 @@ func postingDirection(normal direction.Type, increase bool) (direction.Type, err
 	default:
 		return direction.Types.Unspecified, liberr.ErrNormalBalanceInvalid
 	}
-}
-
-func getFingerprint(arg *grpcv1.CreateTransactionParams) ([sha256.Size]byte, error) {
-	var (
-		sum [sha256.Size]byte
-		w   jwriter.Writer
-	)
-
-	arg.MarshalEasyJSON(&w)
-	if w.Error != nil {
-		return sum, fmt.Errorf("%w: marshal fingerprint: %w", liberr.ErrInternal, w.Error)
-	}
-
-	h := sha256.New()
-	if _, err := w.DumpTo(h); err != nil {
-		return sum, fmt.Errorf("%w: write fingerprint: %w", liberr.ErrInternal, err)
-	}
-
-	h.Sum(sum[:0])
-	return sum, nil
 }

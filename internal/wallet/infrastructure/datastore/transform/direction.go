@@ -1,4 +1,4 @@
-package datastore
+package transform
 
 import (
 	"errors"
@@ -9,7 +9,7 @@ import (
 
 var ErrorDirectionNotFound = errors.New("direction not found")
 
-func toEntryDirection(t direction.Type) (sqlgen.EntryDirection, error) {
+func ToEntryDirection(t direction.Type) (sqlgen.EntryDirection, error) {
 	switch t {
 	case direction.Types.Credit:
 		return sqlgen.EntryDirectionCredit, nil
@@ -20,7 +20,7 @@ func toEntryDirection(t direction.Type) (sqlgen.EntryDirection, error) {
 	return "", ErrorDirectionNotFound
 }
 
-func toDirectionType(t sqlgen.EntryDirection) direction.Type {
+func ToDirectionType(t sqlgen.EntryDirection) direction.Type {
 	switch t {
 	case sqlgen.EntryDirectionCredit:
 		return direction.Types.Credit

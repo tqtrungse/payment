@@ -7,7 +7,6 @@ package sqlgen
 
 import (
 	"context"
-	"time"
 
 	"github.com/google/uuid"
 	"github.com/lib/pq"
@@ -79,7 +78,6 @@ WITH cutoff AS MATERIALIZED (
     SELECT date_trunc('month', clock_timestamp() AT TIME ZONE 'UTC') + INTERVAL '1 month' AS next_month_start_utc
 )
 SELECT a.id,
-       a.name,
        a.currency,
        (coalesce(b.balance, 0) + coalesce(sum(CASE WHEN e.direction = a.normal_balance THEN e.amount ELSE -e.amount END), 0))::BIGINT AS balance
 FROM accounts a
@@ -95,7 +93,6 @@ GROUP BY a.id, b.balance, b.as_of_month, c.next_month_start_utc
 
 type GetAccountBalanceRow struct {
 	ID       uuid.UUID `json:"id"`
-	Name     string    `json:"name"`
 	Currency string    `json:"currency"`
 	Balance  int64     `json:"balance"`
 }
@@ -103,55 +100,6 @@ type GetAccountBalanceRow struct {
 func (q *Queries) GetAccountBalance(ctx context.Context, accountID uuid.UUID) (GetAccountBalanceRow, error) {
 	row := q.db.QueryRowContext(ctx, getAccountBalance, accountID)
 	var i GetAccountBalanceRow
-	err := row.Scan(
-		&i.ID,
-		&i.Name,
-		&i.Currency,
-		&i.Balance,
-	)
+	err := row.Scan(&i.ID, &i.Currency, &i.Balance)
 	return i, err
-}
-
-const listAccountsByOwner = `-- name: ListAccountsByOwner :many
-SELECT id, name, currency, normal_balance, created_at
-FROM accounts
-WHERE owner_id = $1::UUID
-ORDER BY created_at
-`
-
-type ListAccountsByOwnerRow struct {
-	ID            uuid.UUID      `json:"id"`
-	Name          string         `json:"name"`
-	Currency      string         `json:"currency"`
-	NormalBalance EntryDirection `json:"normal_balance"`
-	CreatedAt     time.Time      `json:"created_at"`
-}
-
-func (q *Queries) ListAccountsByOwner(ctx context.Context, ownerID uuid.UUID) ([]ListAccountsByOwnerRow, error) {
-	rows, err := q.db.QueryContext(ctx, listAccountsByOwner, ownerID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []ListAccountsByOwnerRow{}
-	for rows.Next() {
-		var i ListAccountsByOwnerRow
-		if err := rows.Scan(
-			&i.ID,
-			&i.Name,
-			&i.Currency,
-			&i.NormalBalance,
-			&i.CreatedAt,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
 }

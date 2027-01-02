@@ -1,9 +1,7 @@
 package account_test
 
 import (
-	"database/sql"
 	"errors"
-	"fmt"
 	"testing"
 	"time"
 
@@ -29,7 +27,6 @@ func TestGetUsecase_Get(t *testing.T) {
 		CreatedAt:     time.Date(2026, time.December, 26, 10, 0, 0, 0, time.UTC),
 	}
 	errRead := errors.New("read account failed")
-	wrappedNoRows := fmt.Errorf("get account: %w", sql.ErrNoRows)
 
 	otherID := uuid.MustParse("33333333-3333-3333-3333-333333333333")
 
@@ -53,16 +50,6 @@ func TestGetUsecase_Get(t *testing.T) {
 		{
 			name:      "returns not found for empty result",
 			readerErr: nil,
-			wantErr:   liberr.ErrNotFound,
-		},
-		{
-			name:      "maps sql.ErrNoRows to ErrNotFound",
-			readerErr: sql.ErrNoRows,
-			wantErr:   liberr.ErrNotFound,
-		},
-		{
-			name:      "maps wrapped sql.ErrNoRows to ErrNotFound",
-			readerErr: wrappedNoRows,
 			wantErr:   liberr.ErrNotFound,
 		},
 		{
